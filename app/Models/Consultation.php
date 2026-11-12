@@ -52,4 +52,9 @@ class Consultation extends Model
     {
         return $this->hasMany(Attachment::class);
     }
+
+    public function treatments(): HasMany
+    {
+        return $this->hasMany(Treatment::class);
+    }
 }

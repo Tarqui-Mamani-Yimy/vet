@@ -5,11 +5,14 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticationController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\ClinicalHistoryController;
+use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\Profile\PasswordController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\TreatmentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -49,7 +52,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/mascotas/{pet}/estado', [PetController::class, 'updateStatus'])->name('pets.status');
         Route::get('/farmacia', fn () => Inertia::render('Farmacia'))->name('farmacia');
         Route::get('/facturacion', fn () => Inertia::render('Facturacion'))->name('facturacion');
-        Route::get('/catalogos', fn () => Inertia::render('Catalogos'))->name('catalogos');
         Route::get('/reportes', fn () => Inertia::render('Reportes'))->name('reportes');
         Route::get('/permisos', fn () => Inertia::render('Permisos'))->name('permisos');
         Route::get('/profile/password', [PasswordController::class, 'edit'])->name('profile.password.edit');
@@ -67,15 +69,26 @@ Route::middleware('auth')->group(function () {
             Route::get('/adjuntos/{attachment}', [ClinicalHistoryController::class, 'showAttachment'])->name('attachments.show');
             Route::post('/adjuntos/{attachment}/anular', [ClinicalHistoryController::class, 'voidAttachment'])->name('attachments.void');
             Route::get('/mascotas/{pet}/peso', [ClinicalHistoryController::class, 'weightHistory'])->name('clinical.weight');
+            Route::get('/consultas/{consultation}/dosis', [TreatmentController::class, 'dose'])->name('treatments.dose');
+            Route::post('/consultas/{consultation}/tratamientos', [TreatmentController::class, 'store'])->name('treatments.store');
         });
 
         Route::middleware('role:administrador')->group(function () {
+            Route::get('/catalogos', [MedicationController::class, 'index'])->name('catalogos');
+            Route::post('/catalogos/medicamentos', [MedicationController::class, 'store'])->name('medications.store');
+            Route::put('/catalogos/medicamentos/{medication}', [MedicationController::class, 'update'])->name('medications.update');
+            Route::post('/catalogos/medicamentos/{medication}/estado', [MedicationController::class, 'updateStatus'])->name('medications.status');
             Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
             Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
             Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('usuarios.update');
             Route::patch('/usuarios/{user}/status', [UserController::class, 'updateStatus'])->name('usuarios.status');
             Route::put('/usuarios/{user}/password', [UserController::class, 'resetPassword'])->name('usuarios.password');
             Route::get('/bitacora', [AuditLogController::class, 'index'])->name('bitacora');
+        });
+
+        Route::middleware('role:administrador,veterinario,recepcionista')->group(function () {
+            Route::get('/tratamientos/{treatment}/receta', [PrescriptionController::class, 'show'])->name('prescriptions.show');
+            Route::get('/mascotas/{pet}/recetas', [PrescriptionController::class, 'index'])->name('prescriptions.index');
         });
     });
 });

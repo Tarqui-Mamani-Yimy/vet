@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AdministrationRoute;
 use App\Enums\AppointmentStatus;
 use App\Enums\BackgroundType;
 use App\Enums\ConsultationStatus;
@@ -18,9 +19,13 @@ use App\Models\Attachment;
 use App\Models\BackgroundEntry;
 use App\Models\Consultation;
 use App\Models\ConsultationNote;
+use App\Models\Medication;
 use App\Models\Pet;
+use App\Models\Treatment;
 use App\Services\AuditLogger;
+use App\Support\MedicationData;
 use App\Support\OwnerPetData;
+use App\Support\TreatmentData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,8 +73,14 @@ class ClinicalHistoryController extends Controller
             'vet',
             'notes' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
             'attachments' => fn ($query) => $query->with('vet')->whereNull('voided_at')->orderBy('created_at')->orderBy('id'),
+            'treatments' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
         ])->orderByDesc('created_at')->orderByDesc('id')->get()
             ->map(fn (Consultation $consultation): array => $this->consultationData($consultation))->all();
+        $treatments = Treatment::query()
+            ->whereHas('consultation', fn ($query) => $query->where('pet_id', $pet->id))
+            ->with('vet')
+            ->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->map(fn ($treatment): array => TreatmentData::make($treatment))->all();
         $appointment = $appointmentId === false || $appointmentId === null
             ? null
             : $pet->appointments()->whereKey($appointmentId)->first();
@@ -84,6 +95,9 @@ class ClinicalHistoryController extends Controller
             'noteTypes' => $this->options(NoteType::cases()),
             'backgroundTypes' => $this->options(BackgroundType::cases()),
             'studyTypes' => $this->options(StudyType::cases()),
+            'medications' => Medication::query()->where('is_active', true)->orderBy('active_ingredient')->get()->map(fn (Medication $medication): array => MedicationData::make($medication))->all(),
+            'routes' => $this->options(AdministrationRoute::cases()),
+            'treatments' => $treatments,
         ]);
     }
 
@@ -292,7 +306,7 @@ class ClinicalHistoryController extends Controller
             'status_label' => $consultation->status->label(),
             'reason' => $consultation->reason,
             'anamnesis' => $consultation->anamnesis,
-            'weight' => (float) $consultation->weight,
+            'weight' => $consultation->weight === null ? null : (float) $consultation->weight,
             'temperature' => (float) $consultation->temperature,
             'heart_rate' => $consultation->heart_rate,
             'respiratory_rate' => $consultation->respiratory_rate,
@@ -312,6 +326,7 @@ class ClinicalHistoryController extends Controller
                 'created_at' => $note->created_at?->toISOString(),
             ])->all(),
             'attachments' => $consultation->attachments->map(fn (Attachment $attachment): array => $this->attachmentData($attachment))->all(),
+            'treatments' => $consultation->treatments->map(fn ($treatment): array => TreatmentData::make($treatment))->all(),
         ];
     }
 
