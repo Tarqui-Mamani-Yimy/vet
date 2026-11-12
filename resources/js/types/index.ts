@@ -552,7 +552,7 @@ export interface PendingAttention {
   payment_status: 'pendiente' | 'pago_parcial' | 'pagada';
   payment_status_label: string;
   charge_id: number | null;
-  balance: string;
+  balance: string | null;
 }
 
 export interface ExchangeRate {
@@ -568,6 +568,85 @@ export interface ExchangeRate {
 export interface ExchangeRateHistoryPoint {
   fetched_at: string;
   rate: string | number;
+}
+
+// Phase 7 - Reports, Dashboard and Export
+
+export interface DashboardAppointments {
+  total: number;
+  by_status: {
+    status: string;
+    label: string;
+    count: number;
+  }[];
+}
+
+export interface DashboardAttentions {
+  total: number;
+  closed: number;
+}
+
+export interface DashboardPendingVaccineItem {
+  pet: {
+    id: number;
+    name: string;
+  };
+  owner: {
+    full_name: string;
+    phone: string;
+  };
+  vaccine_name: string;
+  next_dose_date: string;
+  status_label: string;
+}
+
+export interface DashboardPendingVaccines {
+  overdue: number;
+  due_today: number;
+  items: DashboardPendingVaccineItem[];
+}
+
+export interface DashboardCash {
+  charged_total: string;
+  open_sessions: number;
+}
+
+export type ReportType = 'atenciones' | 'servicios' | 'vacunacion';
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+}
+
+export interface ReportTotal {
+  label: string;
+  value: string | number;
+}
+
+export interface ReportGroupRow {
+  label: string;
+  count: number;
+}
+
+export interface ReportGroup {
+  label: string;
+  rows: ReportGroupRow[];
+}
+
+export interface ReportData {
+  columns: ReportColumn[];
+  rows: Record<string, string | number | null>[];
+  totals: ReportTotal[];
+  groups?: ReportGroup[];
+}
+
+export interface ReportFilters {
+  from?: string;
+  to?: string;
+  vet_id?: string | number;
+  species?: string;
+  service_id?: string | number;
+  product_type?: string;
 }
 
 

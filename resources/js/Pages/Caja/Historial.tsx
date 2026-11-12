@@ -59,16 +59,39 @@ export default function Historial({
 
       <div className="flex flex-col gap-space-lg">
         {/* Header */}
-        <div>
-          <p className="font-label-md text-label-md font-bold uppercase tracking-wider text-secondary">
-            Administración de Caja
-          </p>
-          <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">
-            Historial de Cierres de Caja
-          </h1>
-          <p className="mt-2 text-sm text-on-surface-variant">
-            Consulta de turnos, arqueos, diferencias justificadas y reportes de cierres por rango de fechas (UC-28 Alt B).
-          </p>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="font-label-md text-label-md font-bold uppercase tracking-wider text-secondary">
+              Administración de Caja
+            </p>
+            <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">
+              Historial de Cierres de Caja
+            </h1>
+            <p className="mt-2 text-sm text-on-surface-variant">
+              Consulta de turnos, arqueos, diferencias justificadas y reportes de cierres por rango de fechas (UC-28 Alt B).
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={`/caja/historial/exportar?from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}&format=pdf`}
+              download
+              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-container-high bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface shadow-xs hover:bg-surface-container transition-colors"
+              title="Descargar reporte en formato PDF"
+            >
+              <span className="material-symbols-outlined text-[18px] text-error">picture_as_pdf</span>
+              <span>Exportar PDF</span>
+            </a>
+            <a
+              href={`/caja/historial/exportar?from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}&format=xlsx`}
+              download
+              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-container-high bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface shadow-xs hover:bg-surface-container transition-colors"
+              title="Descargar datos en formato Excel"
+            >
+              <span className="material-symbols-outlined text-[18px] text-secondary">table_view</span>
+              <span>Exportar Excel</span>
+            </a>
+          </div>
         </div>
 
         {/* Filters Bar */}
