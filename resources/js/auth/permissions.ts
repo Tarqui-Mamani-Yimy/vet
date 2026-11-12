@@ -152,6 +152,7 @@ export type AppView =
   | 'cola'
   | 'directorio'
   | 'expediente'
+  | 'vacunas/pendientes'
   | 'farmacia'
   | 'facturacion'
   | 'usuarios'
@@ -170,6 +171,7 @@ export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: '
   { id: 'cola', label: 'Cola de Atención', icon: 'format_list_numbered', section: 'Operación', anyOf: ['queue.view'] },
   { id: 'directorio', label: 'Propietarios y Mascotas', icon: 'pets', section: 'Operación', anyOf: ['patients.search'] },
   { id: 'expediente', label: 'Historia Clínica y Vacunas', icon: 'medical_services', section: 'Operación', anyOf: ['clinical.view'] },
+  { id: 'vacunas/pendientes', label: 'Vacunas Pendientes', icon: 'event_upcoming', section: 'Operación', anyOf: [] },
   { id: 'farmacia', label: 'Medicamentos', icon: 'vaccines', section: 'Operación', anyOf: ['catalog.view'] },
   { id: 'facturacion', label: 'Cobros', icon: 'receipt_long', section: 'Operación', anyOf: ['billing.manage'] },
   { id: 'usuarios', label: 'Usuarios y Roles', icon: 'manage_accounts', section: 'Administración', anyOf: ['users.manage'] },

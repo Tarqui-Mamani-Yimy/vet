@@ -366,3 +366,77 @@ export interface WeightPoint {
   variation: number | null;
 }
 
+export type ProductType = 'vacuna' | 'antiparasitario';
+export type VaccineAlertStatus = 'vencida' | 'proxima';
+
+export interface Vaccine {
+  id: number;
+  name: string;
+  laboratory: string;
+  product_type: 'vacuna' | 'antiparasitario';
+  product_type_label: string;
+  species: string[];
+  species_labels: string[];
+  doses_count: number;
+  interval_days: number | null;
+  requires_booster: boolean;
+  is_active: boolean;
+}
+
+export interface VaccineApplication {
+  id: number;
+  vaccine: {
+    id: number;
+    name: string;
+    product_type: 'vacuna' | 'antiparasitario';
+    product_type_label: string;
+  };
+  consultation_id: number | null;
+  lot_number: string;
+  applied_at: string;
+  dose_number: number;
+  next_dose_date: string | null;
+  scheme_complete: boolean;
+  notes: string | null;
+  vet: ConsultationVet;
+  created_at: string;
+  certificate_url: string;
+}
+
+export interface VaccineAlert {
+  vaccine_id: number;
+  vaccine_name: string;
+  next_dose_date: string;
+  status: 'vencida' | 'proxima';
+  status_label: string;
+  days: number;
+}
+
+export interface NextDoseResult {
+  dose_number: number;
+  next_dose_date: string | null;
+  scheme_complete: boolean;
+  requires_manual_date: boolean;
+  message: string | null;
+}
+
+export interface PendingVaccineItem {
+  pet: {
+    id: number;
+    name: string;
+    species_label: string;
+  };
+  owner: {
+    id: number;
+    full_name: string;
+    phone: string;
+    email: string;
+  };
+  vaccine_name: string;
+  next_dose_date: string;
+  status: 'vencida' | 'proxima';
+  status_label: string;
+  days: number;
+}
+
+

@@ -7,12 +7,16 @@ import {
   Consultation,
   DoseCalculationResult,
   Medication,
+  NextDoseResult,
   Note,
   Option,
   Owner,
   PageProps,
   Pet,
   Treatment,
+  Vaccine,
+  VaccineAlert,
+  VaccineApplication,
   WeightPoint,
 } from '../../types';
 
@@ -29,6 +33,10 @@ interface ExpedienteShowProps extends PageProps {
   medications?: Medication[];
   routes?: Option[];
   treatments?: Treatment[];
+  vaccines?: Vaccine[];
+  vaccinations?: VaccineApplication[];
+  vaccineAlerts?: VaccineAlert[];
+  vaccinationCardUrl?: string;
 }
 
 const inputClass =
@@ -81,6 +89,10 @@ export default function Show({
   medications = [],
   routes = defaultAdministrationRoutes,
   treatments = [],
+  vaccines = [],
+  vaccinations = [],
+  vaccineAlerts = [],
+  vaccinationCardUrl,
 }: ExpedienteShowProps) {
   const { auth } = usePage<PageProps>().props;
   const isVet = auth.user?.role === 'veterinario';
@@ -117,6 +129,7 @@ export default function Show({
   const [voidingAttachment, setVoidingAttachment] = useState<Attachment | null>(null);
   const [showAddBackground, setShowAddBackground] = useState(false);
   const [prescribeConsultation, setPrescribeConsultation] = useState<Consultation | null>(null);
+  const [showApplyVaccine, setShowApplyVaccine] = useState(false);
 
   // Background categorization
   const allergies = background.filter((item) => item.type === 'alergia');
@@ -184,6 +197,13 @@ export default function Show({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={vaccinationCardUrl || `/mascotas/${pet.id}/carnet-vacunas`}
+              className="inline-flex items-center gap-2 rounded-xl bg-surface-container px-3.5 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]">badge</span>
+              <span>Carnet de vacunas</span>
+            </a>
             {!isPetBlocked && isVet && (
               <button
                 type="button"
@@ -237,6 +257,65 @@ export default function Show({
                   {pet.status_date ? ` (${new Date(pet.status_date).toLocaleDateString('es-ES')})` : ''}
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Vaccine Alerts Banner (UC-08 step 5 / RU-VET-07 / S4) */}
+        {vaccineAlerts.length > 0 && !isPetBlocked && (
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-outline">
+                <span className="material-symbols-outlined text-[18px] text-primary">notification_important</span>
+                Alertas de Vacunación y Biológicos ({vaccineAlerts.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('vacunas')}
+                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ver esquema completo →
+              </button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {vaccineAlerts.map((alert, idx) => {
+                const isOverdue = alert.status === 'vencida';
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-start justify-between gap-3 rounded-xl border p-3 text-xs ${
+                      isOverdue
+                        ? 'border-error/40 bg-error-container text-on-error-container'
+                        : 'border-amber-400/40 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className={`material-symbols-outlined text-[20px] ${isOverdue ? 'text-error' : 'text-amber-600 dark:text-amber-400'}`}>
+                        {isOverdue ? 'error' : 'warning'}
+                      </span>
+                      <div>
+                        <strong className="block font-bold">{alert.vaccine_name}</strong>
+                        <p className="mt-0.5 text-[11px] opacity-90">
+                          Próxima dosis:{' '}
+                          {alert.next_dose_date
+                            ? new Date(alert.next_dose_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+                            : 'Pendiente'}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        isOverdue
+                          ? 'bg-error text-on-error'
+                          : 'bg-amber-500 text-white dark:bg-amber-600'
+                      }`}
+                    >
+                      {alert.status_label || (isOverdue ? 'Vencida' : 'Próxima')}{' '}
+                      {alert.days < 0 ? `(hace ${Math.abs(alert.days)}d)` : `(en ${alert.days}d)`}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -533,8 +612,13 @@ export default function Show({
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">vaccines</span>
-            <span>Vacunación</span>
-            <span className="text-[10px] opacity-75">(Fase 5)</span>
+            <span>Vacunas y Desparasitaciones</span>
+            <span className="rounded-full bg-surface-container-high/80 px-2 py-0.5 text-xs">
+              {vaccinations.length}
+            </span>
+            {vaccineAlerts.length > 0 && (
+              <span className="h-2 w-2 rounded-full bg-error" />
+            )}
           </button>
         </nav>
 
@@ -1264,18 +1348,156 @@ export default function Show({
           </div>
         )}
 
-        {/* TAB 4: VACUNACIÓN (Placeholder per S1) */}
+        {/* TAB 4: VACUNACIÓN Y DESPARASITACIONES (Fase 5: UC-15..17 / S2..S4) */}
         {activeTab === 'vacunas' && (
-          <div className="rounded-2xl border border-dashed border-surface-container-high bg-surface-container-lowest p-12 text-center shadow-xs">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
-              <span className="material-symbols-outlined text-[32px]">vaccines</span>
+          <div className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="font-headline-md text-headline-md text-on-surface">
+                  Plan Vacunal y Antiparasitario
+                </h3>
+                <p className="text-xs text-on-surface-variant">
+                  Historial cronológico de inmunizaciones, antiparasitarios y fechas de refuerzo calculadas (UC-15 / RN-06).
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={vaccinationCardUrl || `/mascotas/${pet.id}/carnet-vacunas`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-surface-container px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px]">badge</span>
+                  <span>Carnet de vacunación</span>
+                </a>
+
+                {isVet && !isPetBlocked && (
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyVaccine(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary shadow-xs hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add</span>
+                    <span>Registrar vacuna</span>
+                  </button>
+                )}
+              </div>
             </div>
-            <h3 className="mt-4 text-base font-bold text-on-surface">
-              Plan Vacunal e Inmunizaciones
-            </h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              El registro de biológicos, alertas de refuerzo y carnet oficial de vacunación se habilitará en la Fase 5.
-            </p>
+
+            {vaccinations.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-surface-container-high bg-surface-container-lowest p-12 text-center shadow-xs">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[32px]">vaccines</span>
+                </div>
+                <h4 className="mt-4 text-base font-bold text-on-surface">
+                  El paciente no registra vacunas aplicadas
+                </h4>
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Registra la primera aplicación de biológicos o antiparasitarios para iniciar el esquema preventivo.
+                </p>
+                {isVet && !isPetBlocked && (
+                  <button
+                    type="button"
+                    onClick={() => setShowApplyVaccine(true)}
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary/90 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add</span>
+                    <span>Registrar primera vacuna</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-surface-container-low text-xs font-semibold uppercase text-on-surface-variant">
+                      <tr>
+                        <th className="p-4">Fecha</th>
+                        <th className="p-4">Biológico / Vacuna</th>
+                        <th className="p-4">Tipo</th>
+                        <th className="p-4">Dosis</th>
+                        <th className="p-4">Lote</th>
+                        <th className="p-4">Próximo Refuerzo</th>
+                        <th className="p-4">Médico</th>
+                        <th className="p-4">Observaciones</th>
+                        <th className="p-4 text-right">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-container-high/30">
+                      {vaccinations.map((vac) => (
+                        <tr
+                          key={vac.id}
+                          className="hover:bg-surface-container-low/40 transition-colors"
+                        >
+                          <td className="p-4 text-xs font-semibold text-on-surface">
+                            {vac.applied_at
+                              ? new Date(vac.applied_at).toLocaleDateString('es-ES', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : '—'}
+                          </td>
+
+                          <td className="p-4 font-bold text-on-surface">
+                            {vac.vaccine?.name || 'Vacuna'}
+                          </td>
+
+                          <td className="p-4 text-xs text-on-surface-variant">
+                            <span className="rounded-md bg-surface-container px-2 py-0.5 font-medium">
+                              {vac.vaccine?.product_type_label || (vac.vaccine?.product_type === 'vacuna' ? 'Vacuna' : 'Antiparasitario')}
+                            </span>
+                          </td>
+
+                          <td className="p-4 text-xs font-semibold text-primary">
+                            Dosis #{vac.dose_number}
+                          </td>
+
+                          <td className="p-4 font-mono text-xs text-on-surface-variant">
+                            {vac.lot_number}
+                          </td>
+
+                          <td className="p-4 text-xs">
+                            {vac.scheme_complete ? (
+                              <span className="inline-block rounded-md bg-secondary-container px-2 py-0.5 font-bold text-on-secondary-container">
+                                Esquema completo
+                              </span>
+                            ) : vac.next_dose_date ? (
+                              <span className="font-semibold text-primary">
+                                {new Date(vac.next_dose_date).toLocaleDateString('es-ES', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            ) : (
+                              <span className="text-on-surface-variant">Sin fecha</span>
+                            )}
+                          </td>
+
+                          <td className="p-4 text-xs text-on-surface">
+                            {vac.vet?.name || 'Veterinario'}
+                          </td>
+
+                          <td className="p-4 text-xs text-on-surface-variant max-w-xs truncate">
+                            {vac.notes || '—'}
+                          </td>
+
+                          <td className="p-4 text-right">
+                            <Link
+                              href={vac.certificate_url || `/vacunas/${vac.id}/certificado`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-surface-container-high transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">verified</span>
+                              <span>Certificado</span>
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1355,6 +1577,16 @@ export default function Show({
           medications={activeMedications}
           routes={safeRoutes}
           onClose={() => setPrescribeConsultation(null)}
+        />
+      )}
+
+      {/* MODAL 9: REGISTRAR VACUNA (Fase 5: UC-15..16 / S2..S4) */}
+      {showApplyVaccine && (
+        <ApplyVaccineModal
+          pet={pet}
+          vaccines={vaccines}
+          consultations={consultations}
+          onClose={() => setShowApplyVaccine(false)}
         />
       )}
     </SecurityLayout>
@@ -2659,6 +2891,315 @@ function AddBackgroundModal({
           label="Guardar antecedente"
           disabled={form.processing || !form.data.description.trim()}
         />
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// APPLY VACCINE MODAL (Fase 5: UC-15..16 / S2..S4)
+// ---------------------------------------------------------------------------
+function ApplyVaccineModal({
+  pet,
+  vaccines,
+  consultations,
+  onClose,
+}: {
+  pet: Pet;
+  vaccines: Vaccine[];
+  consultations: Consultation[];
+  onClose: () => void;
+}) {
+  const [nextDoseInfo, setNextDoseInfo] = useState<NextDoseResult | null>(null);
+  const [loadingNextDose, setLoadingNextDose] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
+
+  const initialVaccineId = vaccines[0]?.id ? String(vaccines[0].id) : '';
+
+  const form = useForm({
+    vaccine_id: initialVaccineId as string | number,
+    consultation_id: '' as string | number,
+    lot_number: '',
+    applied_at: new Date().toISOString().slice(0, 10),
+    next_dose_date: '',
+    notes: '',
+  });
+
+  const fetchNextDose = async (vaccineId: string | number, date: string) => {
+    if (!vaccineId || !date) {
+      setNextDoseInfo(null);
+      return;
+    }
+    setLoadingNextDose(true);
+    setClientError(null);
+    try {
+      const res = await fetch(
+        `/mascotas/${pet.id}/vacunas/proxima-dosis?vaccine_id=${encodeURIComponent(vaccineId)}&applied_at=${encodeURIComponent(date)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res.ok) {
+        const data: NextDoseResult = await res.json();
+        setNextDoseInfo(data);
+        if (data.next_dose_date) {
+          form.setData('next_dose_date', data.next_dose_date);
+        } else if (data.scheme_complete) {
+          form.setData('next_dose_date', '');
+        }
+      }
+    } catch {
+      // Gracefully handled
+    } finally {
+      setLoadingNextDose(false);
+    }
+  };
+
+  useEffect(() => {
+    if (form.data.vaccine_id && form.data.applied_at) {
+      fetchNextDose(form.data.vaccine_id, form.data.applied_at);
+    }
+  }, [form.data.vaccine_id, form.data.applied_at]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setClientError(null);
+
+    if (!form.data.vaccine_id) {
+      setClientError('Selecciona una vacuna o biológico.');
+      return;
+    }
+
+    if (!form.data.lot_number.trim()) {
+      setClientError('Ingresa el número de lote oficial del biológico.');
+      return;
+    }
+
+    if (!form.data.applied_at) {
+      setClientError('Ingresa la fecha de aplicación.');
+      return;
+    }
+
+    if (nextDoseInfo?.requires_manual_date && !form.data.next_dose_date) {
+      setClientError('La vacuna no tiene intervalo registrado. Ingrese la fecha de la próxima dosis manualmente.');
+      return;
+    }
+
+    form.transform((data) => ({
+      vaccine_id: Number(data.vaccine_id),
+      consultation_id: data.consultation_id ? Number(data.consultation_id) : undefined,
+      lot_number: data.lot_number.trim(),
+      applied_at: data.applied_at,
+      next_dose_date: data.next_dose_date || undefined,
+      notes: data.notes ? data.notes.trim() : undefined,
+    })).post(`/mascotas/${pet.id}/vacunas`, {
+      onSuccess: onClose,
+    });
+  };
+
+  return (
+    <Modal title={`Registrar Vacunación / Antiparasitario: ${pet.name}`} onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {vaccines.length === 0 ? (
+          <div className="rounded-xl border border-error/40 bg-error-container p-4 text-xs font-semibold text-on-error-container">
+            No se encontraron vacunas activas compatibles con la especie de {pet.name} ({pet.species_label || pet.species}).
+            Por favor, registra o activa biológicos autorizados en el Catálogo antes de registrar una aplicación (RN-06).
+          </div>
+        ) : (
+          <>
+            {/* Vacuna / Biológico select */}
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Vacuna o biológico <span className="text-error">*</span>
+                <select
+                  value={form.data.vaccine_id}
+                  onChange={(e) => form.setData('vaccine_id', e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Selecciona un biológico compatible...</option>
+                  {vaccines.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.laboratory}) — {v.product_type_label || (v.product_type === 'vacuna' ? 'Vacuna' : 'Antiparasitario')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.errors.vaccine_id && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.vaccine_id}
+                </span>
+              )}
+            </div>
+
+            {/* Número de lote y Fecha de aplicación */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold text-on-surface">
+                  Número de lote <span className="text-error">*</span>
+                  <input
+                    type="text"
+                    required
+                    value={form.data.lot_number}
+                    onChange={(e) => form.setData('lot_number', e.target.value)}
+                    placeholder="Ej. LOT-2026-X88, B-9042..."
+                    className={inputClass}
+                  />
+                </label>
+                {form.errors.lot_number && (
+                  <span className="mt-1 block text-xs font-medium text-error">
+                    {form.errors.lot_number}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-on-surface">
+                  Fecha de aplicación <span className="text-error">*</span>
+                  <input
+                    type="date"
+                    required
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={form.data.applied_at}
+                    onChange={(e) => form.setData('applied_at', e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                {form.errors.applied_at && (
+                  <span className="mt-1 block text-xs font-medium text-error">
+                    {form.errors.applied_at}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Consulta vinculada (opcional) */}
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Consulta clínica vinculada (opcional)
+                <select
+                  value={form.data.consultation_id}
+                  onChange={(e) => form.setData('consultation_id', e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Sin consulta vinculada (Aplicación independiente)</option>
+                  {consultations.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Consulta #{c.id} ({c.status_label}) — {new Date(c.created_at).toLocaleDateString('es-ES')} {c.reason ? `· ${c.reason}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="mt-0.5 block text-[11px] text-on-surface-variant">
+                Vincular si la vacuna se aplicó dentro de una consulta médica específica.
+              </span>
+              {form.errors.consultation_id && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.consultation_id}
+                </span>
+              )}
+            </div>
+
+            {/* Loading dose calculation */}
+            {loadingNextDose && (
+              <div className="flex items-center gap-2 rounded-xl bg-surface-container-low p-3 text-xs text-on-surface-variant">
+                <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
+                <span>Calculando dosis y fecha sugerida según intervalo (RN-06)...</span>
+              </div>
+            )}
+
+            {/* Next Dose Calculation Banner */}
+            {nextDoseInfo && !loadingNextDose && (
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold uppercase tracking-wider text-primary">
+                    Cálculo de Esquema Vacunal
+                  </span>
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
+                    Dosis #{nextDoseInfo.dose_number}
+                  </span>
+                </div>
+
+                {nextDoseInfo.scheme_complete ? (
+                  <div className="rounded-lg bg-secondary-container/80 p-2.5 text-on-secondary-container font-semibold">
+                    <span className="material-symbols-outlined mr-1 text-[16px] align-middle">check_circle</span>
+                    Esquema completo. Esta aplicación completa las dosis requeridas para este biológico (UC-15 alt A).
+                  </div>
+                ) : nextDoseInfo.requires_manual_date ? (
+                  <div className="rounded-lg bg-amber-500/15 p-2.5 text-amber-900 dark:text-amber-200 font-semibold border border-amber-400/40">
+                    <span className="material-symbols-outlined mr-1 text-[16px] align-middle">warning</span>
+                    {nextDoseInfo.message || 'La vacuna no tiene intervalo registrado. Ingrese la fecha de la próxima dosis manualmente.'}
+                  </div>
+                ) : nextDoseInfo.next_dose_date ? (
+                  <div className="rounded-lg bg-surface-container-lowest/90 p-2.5 text-on-surface">
+                    <span className="text-on-surface-variant">Fecha sugerida por intervalo ({nextDoseInfo.next_dose_date}):</span>
+                    <p className="font-bold text-primary">
+                      {new Date(nextDoseInfo.next_dose_date).toLocaleDateString('es-ES', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Fecha de próxima dosis / refuerzo */}
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Fecha de próxima dosis / refuerzo{' '}
+                {nextDoseInfo?.requires_manual_date && <span className="text-error">*</span>}
+                <input
+                  type="date"
+                  required={Boolean(nextDoseInfo?.requires_manual_date)}
+                  min={form.data.applied_at || undefined}
+                  value={form.data.next_dose_date}
+                  onChange={(e) => form.setData('next_dose_date', e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+              <span className="mt-0.5 block text-[11px] text-on-surface-variant">
+                {nextDoseInfo?.requires_manual_date
+                  ? 'Obligatorio: ingresa manualmente la fecha del próximo refuerzo (RN-06 E1).'
+                  : 'Puedes ajustar o confirmar la fecha sugerida según criterio clínico (UC-16 alt A).'}
+              </span>
+              {form.errors.next_dose_date && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.next_dose_date}
+                </span>
+              )}
+            </div>
+
+            {/* Observaciones */}
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Observaciones o notas facultativas (opcional)
+                <textarea
+                  rows={2}
+                  value={form.data.notes}
+                  onChange={(e) => form.setData('notes', e.target.value)}
+                  placeholder="Ej. Paciente tolera adecuadamente la aplicación. Sin reacciones inmediatas..."
+                  className={inputClass}
+                />
+              </label>
+              {form.errors.notes && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.notes}
+                </span>
+              )}
+            </div>
+
+            {clientError && (
+              <div className="rounded-xl border border-error/40 bg-error-container p-3 text-xs font-semibold text-on-error-container">
+                {clientError}
+              </div>
+            )}
+
+            <ModalActions
+              onClose={onClose}
+              label="Registrar aplicación de vacuna"
+              disabled={form.processing}
+            />
+          </>
+        )}
       </form>
     </Modal>
   );
