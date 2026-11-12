@@ -287,11 +287,20 @@ class SecurityBackendTest extends TestCase
         ]);
     }
 
+    public function test_retired_mockup_routes_no_longer_exist(): void
+    {
+        $administrator = $this->makeUser(['role' => Role::Administrador]);
+
+        foreach (['/farmacia', '/facturacion', '/permisos'] as $path) {
+            $this->actingAs($administrator)->get($path)->assertNotFound();
+        }
+    }
+
     public function test_authenticated_routes_require_login_and_forced_password_change_redirects(): void
     {
         foreach ([
-            '/', '/dashboard', '/agenda', '/directorio', '/expediente', '/farmacia', '/facturacion',
-            '/catalogos', '/reportes', '/permisos',
+            '/', '/dashboard', '/agenda', '/directorio', '/expediente', '/caja', '/tipo-cambio',
+            '/catalogos', '/reportes', '/vacunas/pendientes',
         ] as $path) {
             $this->get($path)->assertRedirect('/login');
         }

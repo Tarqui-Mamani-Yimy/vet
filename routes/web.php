@@ -58,9 +58,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/atencion-sin-cita', [AppointmentController::class, 'walkIn'])->name('appointments.walk-in');
         });
         Route::post('/mascotas/{pet}/estado', [PetController::class, 'updateStatus'])->name('pets.status');
-        Route::get('/farmacia', fn () => Inertia::render('Farmacia'))->name('farmacia');
-        Route::get('/facturacion', fn () => Inertia::render('Facturacion'))->name('facturacion');
-        Route::get('/permisos', fn () => Inertia::render('Permisos'))->name('permisos');
         Route::get('/profile/password', [PasswordController::class, 'edit'])->name('profile.password.edit');
         Route::put('/profile/password', [PasswordController::class, 'update'])->name('profile.password.update');
 

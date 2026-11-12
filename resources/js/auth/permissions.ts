@@ -158,29 +158,25 @@ export type AppView =
   | 'directorio'
   | 'expediente'
   | 'vacunas/pendientes'
-  | 'farmacia'
   | 'caja'
   | 'caja/historial'
   | 'tipo-cambio'
-  | 'facturacion'
   | 'usuarios'
   | 'catalogos'
   | 'bitacora'
-  | 'reportes'
-  | 'permisos';
+  | 'reportes';
 
 /**
  * Navigation entries. A view is visible when the role holds ANY of its permissions.
- * 'permisos' has no permission: every role can inspect the matrix (demo purpose).
+ * Entries with an empty `anyOf` are visible to every authenticated role.
  */
-export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: 'Operación' | 'Administración' | 'Demo'; anyOf: Permission[] }[] = [
+export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: 'Operación' | 'Administración'; anyOf: Permission[] }[] = [
   { id: 'dashboard', label: 'Panel de Inicio', icon: 'grid_view', section: 'Operación', anyOf: ['dashboard.view'] },
   { id: 'agenda', label: 'Agenda y Cola', icon: 'calendar_month', section: 'Operación', anyOf: ['appointments.manage', 'queue.view'] },
   { id: 'cola', label: 'Cola de Atención', icon: 'format_list_numbered', section: 'Operación', anyOf: ['queue.view'] },
   { id: 'directorio', label: 'Propietarios y Mascotas', icon: 'pets', section: 'Operación', anyOf: ['patients.search'] },
   { id: 'expediente', label: 'Historia Clínica y Vacunas', icon: 'medical_services', section: 'Operación', anyOf: ['clinical.view'] },
   { id: 'vacunas/pendientes', label: 'Vacunas Pendientes', icon: 'event_upcoming', section: 'Operación', anyOf: [] },
-  { id: 'farmacia', label: 'Medicamentos', icon: 'vaccines', section: 'Operación', anyOf: ['catalog.view'] },
   { id: 'caja', label: 'Caja', icon: 'point_of_sale', section: 'Operación', anyOf: ['billing.manage'] },
   { id: 'tipo-cambio', label: 'Tipo de Cambio', icon: 'currency_exchange', section: 'Operación', anyOf: [] },
   { id: 'usuarios', label: 'Usuarios y Roles', icon: 'manage_accounts', section: 'Administración', anyOf: ['users.manage'] },
@@ -188,7 +184,6 @@ export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: '
   { id: 'caja/historial', label: 'Historial de Cierres', icon: 'history_edu', section: 'Administración', anyOf: ['cash.history'] },
   { id: 'reportes', label: 'Reportes', icon: 'monitoring', section: 'Administración', anyOf: ['reports.view'] },
   { id: 'bitacora', label: 'Bitácora de Auditoría', icon: 'history', section: 'Administración', anyOf: ['audit.view'] },
-  { id: 'permisos', label: 'Matriz de Permisos', icon: 'verified_user', section: 'Demo', anyOf: [] },
 ];
 
 export function canAccessView(role: Role | null, view: AppView): boolean {
