@@ -280,6 +280,73 @@ export interface Consultation {
   can_edit: boolean;
   notes: Note[];
   attachments: Attachment[];
+  treatments?: Treatment[];
+}
+
+export interface Medication {
+  id: number;
+  active_ingredient: string;
+  commercial_name: string | null;
+  presentation: string;
+  concentration: number;
+  concentration_unit: 'mg_ml' | 'mg_unidad';
+  concentration_unit_label: string;
+  dose_min_mg_kg: number;
+  dose_max_mg_kg: number;
+  is_active: boolean;
+}
+
+export interface Treatment {
+  id: number;
+  consultation_id: number;
+  medication_id: number | null;
+  medication_name: string;
+  active_ingredient: string | null;
+  dose_mg: number;
+  dose_volume: number | null;
+  dose_volume_unit: 'ml' | 'unidad' | null;
+  route: string;
+  route_label: string;
+  frequency: string;
+  duration_days: number;
+  instructions: string | null;
+  is_manual: boolean;
+  allergy_confirmed: boolean;
+  vet: ConsultationVet;
+  created_at: string;
+  prescription_url: string;
+}
+
+export interface DoseCalculationResult {
+  weight: number | null;
+  min_mg: number | null;
+  max_mg: number | null;
+  min_volume: number | null;
+  max_volume: number | null;
+  volume_unit: 'ml' | 'unidad' | null;
+  message: string | null;
+  allergy: {
+    matched: boolean;
+    allergies: string[];
+  };
+}
+
+export interface ClinicInfo {
+  name: string;
+  nit: string;
+  address: string;
+  phone: string;
+}
+
+export interface PrescriptionItem {
+  id: number;
+  medication_name: string;
+  dose_mg: number;
+  frequency: string;
+  duration_days: number;
+  vet: ConsultationVet;
+  created_at: string;
+  prescription_url: string;
 }
 
 export interface RecentPet {

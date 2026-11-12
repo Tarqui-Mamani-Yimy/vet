@@ -5,11 +5,14 @@ import {
   Attachment,
   BackgroundEntry,
   Consultation,
+  DoseCalculationResult,
+  Medication,
   Note,
   Option,
   Owner,
   PageProps,
   Pet,
+  Treatment,
   WeightPoint,
 } from '../../types';
 
@@ -23,6 +26,9 @@ interface ExpedienteShowProps extends PageProps {
   noteTypes: Option[];
   backgroundTypes: Option[];
   studyTypes: Option[];
+  medications?: Medication[];
+  routes?: Option[];
+  treatments?: Treatment[];
 }
 
 const inputClass =
@@ -51,6 +57,17 @@ const defaultStudyTypes: Option[] = [
   { value: 'otro', label: 'Otro' },
 ];
 
+const defaultAdministrationRoutes: Option[] = [
+  { value: 'oral', label: 'Oral' },
+  { value: 'subcutanea', label: 'Subcutánea' },
+  { value: 'intramuscular', label: 'Intramuscular' },
+  { value: 'intravenosa', label: 'Intravenosa' },
+  { value: 'topica', label: 'Tópica' },
+  { value: 'oftalmica', label: 'Oftálmica' },
+  { value: 'otica', label: 'Ótica' },
+  { value: 'otra', label: 'Otra' },
+];
+
 export default function Show({
   pet,
   owner,
@@ -61,10 +78,22 @@ export default function Show({
   noteTypes = defaultNoteTypes,
   backgroundTypes = defaultBackgroundTypes,
   studyTypes = defaultStudyTypes,
+  medications = [],
+  routes = defaultAdministrationRoutes,
+  treatments = [],
 }: ExpedienteShowProps) {
   const { auth } = usePage<PageProps>().props;
   const isVet = auth.user?.role === 'veterinario';
   const isPetBlocked = pet.status === 'fallecido' || pet.status === 'baja';
+
+  // Defensive pet & owner display helpers
+  const ownerFullName =
+    owner?.full_name ||
+    `${owner?.first_name || ''} ${owner?.last_name || ''}`.trim() ||
+    'Propietario';
+  const petSpeciesLabel = pet.species_label || pet.species || 'Mascota';
+  const petSexLabel = pet.sex_label || pet.sex || '—';
+  const petStatusLabel = pet.status_label || pet.status || 'Activo';
 
   // Active Tab
   const [activeTab, setActiveTab] = useState<'consultas' | 'peso' | 'tratamientos' | 'vacunas'>(
@@ -87,10 +116,15 @@ export default function Show({
   const [attachmentConsultation, setAttachmentConsultation] = useState<Consultation | null>(null);
   const [voidingAttachment, setVoidingAttachment] = useState<Attachment | null>(null);
   const [showAddBackground, setShowAddBackground] = useState(false);
+  const [prescribeConsultation, setPrescribeConsultation] = useState<Consultation | null>(null);
 
   // Background categorization
   const allergies = background.filter((item) => item.type === 'alergia');
   const otherBackground = background.filter((item) => item.type !== 'alergia');
+
+  // Active medications for prescribing
+  const activeMedications = medications.filter((m) => m.is_active);
+  const safeRoutes = routes.length > 0 ? routes : defaultAdministrationRoutes;
 
   // Weight history state
   const [weightFrom, setWeightFrom] = useState('');
@@ -195,7 +229,7 @@ export default function Show({
           <div className="flex items-center gap-3 rounded-2xl border border-error/30 bg-error-container p-4 text-on-error-container">
             <span className="material-symbols-outlined text-[24px] text-error">block</span>
             <div className="text-sm">
-              <strong>Paciente en estado {pet.status_label}:</strong> Por normativa clínica (RN-08),
+              <strong>Paciente en estado {petStatusLabel}:</strong> Por normativa clínica (RN-08),
               un paciente dado de baja o fallecido no puede recibir nuevas citas, consultas ni vacunas.
               {pet.status_reason && (
                 <div className="mt-0.5 text-xs opacity-90">
@@ -220,7 +254,7 @@ export default function Show({
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-2xl font-bold text-on-surface">{pet.name}</h2>
                   <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-bold text-on-secondary-container">
-                    {pet.species_label}
+                    {petSpeciesLabel}
                   </span>
                   <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-on-surface-variant">
                     {pet.breed || 'Sin raza'}
@@ -232,18 +266,18 @@ export default function Show({
                         : 'bg-error-container text-on-error-container'
                     }`}
                   >
-                    {pet.status_label}
+                    {petStatusLabel}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-on-surface-variant sm:grid-cols-3">
                   <div>
                     <span className="text-outline">Sexo:</span>{' '}
-                    <strong className="text-on-surface">{pet.sex_label}</strong>
+                    <strong className="text-on-surface">{petSexLabel}</strong>
                   </div>
                   <div>
                     <span className="text-outline">Edad:</span>{' '}
-                    <strong className="text-on-surface">{pet.age_label}</strong>
+                    <strong className="text-on-surface">{pet.age_label || '—'}</strong>
                   </div>
                   <div>
                     <span className="text-outline">Esterilizado:</span>{' '}
@@ -288,7 +322,7 @@ export default function Show({
                     Ver perfil →
                   </Link>
                 </div>
-                <h3 className="mt-1 font-bold text-on-surface">{owner.full_name}</h3>
+                <h3 className="mt-1 font-bold text-on-surface">{ownerFullName}</h3>
                 <div className="mt-2 space-y-1 text-xs text-on-surface-variant">
                   <p>
                     <span className="text-outline">CI:</span> {owner.ci}
@@ -319,7 +353,7 @@ export default function Show({
                   <span>Llamar</span>
                 </a>
                 <a
-                  href={`https://wa.me/${owner.phone.replace(/[^0-9]/g, '')}`}
+                  href={`https://wa.me/${owner.phone?.replace(/[^0-9]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-surface-container-high/80 bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-secondary hover:bg-surface-container-low transition-colors"
@@ -484,7 +518,9 @@ export default function Show({
           >
             <span className="material-symbols-outlined text-[18px]">prescriptions</span>
             <span>Tratamientos</span>
-            <span className="text-[10px] opacity-75">(Fase 4)</span>
+            <span className="rounded-full bg-surface-container-high/80 px-2 py-0.5 text-xs">
+              {treatments.length}
+            </span>
           </button>
 
           <button
@@ -498,7 +534,7 @@ export default function Show({
           >
             <span className="material-symbols-outlined text-[18px]">vaccines</span>
             <span>Vacunación</span>
-            <span className="text-[10px] opacity-75">(Fase 4)</span>
+            <span className="text-[10px] opacity-75">(Fase 5)</span>
           </button>
         </nav>
 
@@ -532,6 +568,7 @@ export default function Show({
                 {sortedConsultations.map((consultation) => {
                   const isOpen = consultation.status === 'abierta';
                   const isSelected = selectedConsultationId === consultation.id;
+                  const consultTreatments = consultation.treatments || [];
 
                   return (
                     <article
@@ -624,6 +661,16 @@ export default function Show({
                                 <span>Cerrar consulta</span>
                               </button>
                             </>
+                          )}
+                          {isVet && isOpen && (
+                            <button
+                              type="button"
+                              onClick={() => setPrescribeConsultation(consultation)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-primary-container px-2.5 py-1.5 text-xs font-bold text-on-primary hover:bg-primary transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">prescriptions</span>
+                              <span>+ Tratamiento</span>
+                            </button>
                           )}
                           {isVet && (
                             <>
@@ -730,6 +777,86 @@ export default function Show({
                               {consultation.diagnosis || 'Pendiente de diagnóstico'}
                             </p>
                           </div>
+                        </div>
+
+                        {/* Treatments Prescribed in this Consultation (UC-11 / S2 / S7) */}
+                        <div className="border-t border-surface-container-high/40 pt-4">
+                          <div className="mb-2 flex items-center justify-between">
+                            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-surface">
+                              <span className="material-symbols-outlined text-[16px] text-primary">
+                                prescriptions
+                              </span>
+                              <span>Tratamientos prescritos ({consultTreatments.length})</span>
+                            </h4>
+                            {isVet && isOpen && (
+                              <button
+                                type="button"
+                                onClick={() => setPrescribeConsultation(consultation)}
+                                className="text-xs font-semibold text-primary hover:underline"
+                              >
+                                + Prescribir tratamiento
+                              </button>
+                            )}
+                          </div>
+
+                          {consultTreatments.length > 0 ? (
+                            <div className="space-y-2">
+                              {consultTreatments.map((treatment) => (
+                                <div
+                                  key={treatment.id}
+                                  className="flex flex-col justify-between gap-2 rounded-xl border border-surface-container-high/60 bg-surface-container-low/30 p-3 sm:flex-row sm:items-center text-xs"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <strong className="text-sm font-bold text-on-surface">
+                                        {treatment.medication_name}
+                                      </strong>
+                                      <span className="font-semibold text-primary">
+                                        {treatment.dose_mg} mg
+                                        {treatment.dose_volume
+                                          ? ` (${treatment.dose_volume} ${treatment.dose_volume_unit || 'ml'})`
+                                          : ''}
+                                      </span>
+                                      <span className="rounded bg-surface-container-high px-2 py-0.5 text-[10px] text-on-surface-variant">
+                                        Vía {treatment.route_label || treatment.route}
+                                      </span>
+                                      {treatment.is_manual && (
+                                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                          Fuera de catálogo
+                                        </span>
+                                      )}
+                                      {treatment.allergy_confirmed && (
+                                        <span className="rounded bg-error-container px-1.5 py-0.5 text-[10px] font-bold text-on-error-container">
+                                          Alergia confirmada (RN-07)
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="mt-1 text-on-surface-variant">
+                                      {treatment.frequency} por {treatment.duration_days} días
+                                      {treatment.instructions ? ` · ${treatment.instructions}` : ''}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] text-on-surface-variant/80">
+                                      Prescrito por Dra./Dr. {treatment.vet.name}
+                                    </p>
+                                  </div>
+
+                                  <div className="flex-shrink-0">
+                                    <Link
+                                      href={treatment.prescription_url}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 font-bold text-primary hover:bg-surface-container-high transition-colors"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">print</span>
+                                      <span>Ver receta</span>
+                                    </Link>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-on-surface-variant italic">
+                              No registra tratamientos indicados en esta consulta.
+                            </p>
+                          )}
                         </div>
 
                         {/* Evolution Notes Section (UC-10 / S4) */}
@@ -1022,18 +1149,118 @@ export default function Show({
           </div>
         )}
 
-        {/* TAB 3: TRATAMIENTOS (Placeholder per S1) */}
+        {/* TAB 3: TRATAMIENTOS (UC-08 / UC-11 / S7 - Real section) */}
         {activeTab === 'tratamientos' && (
-          <div className="rounded-2xl border border-dashed border-surface-container-high bg-surface-container-lowest p-12 text-center shadow-xs">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
-              <span className="material-symbols-outlined text-[32px]">prescriptions</span>
+          <div className="rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-6 shadow-xs space-y-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="font-headline-md text-headline-md text-on-surface">
+                  Historial de Tratamientos Prescritos
+                </h2>
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Registro completo de prescripciones y tratamientos farmacológicos del paciente en orden cronológico.
+                </p>
+              </div>
+
+              <span className="rounded-xl bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface-variant">
+                {treatments.length} {treatments.length === 1 ? 'tratamiento' : 'tratamientos'}
+              </span>
             </div>
-            <h3 className="mt-4 text-base font-bold text-on-surface">
-              Módulo de Tratamientos y Prescripciones
-            </h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              El cálculo de dosis por peso, recetas médicas y control de antibióticos se habilitará en la Fase 4.
-            </p>
+
+            {treatments.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-surface-container-high bg-surface-container-low/20 p-12 text-center">
+                <span className="material-symbols-outlined text-[36px] text-on-surface-variant/60">
+                  prescriptions
+                </span>
+                <p className="mt-2 text-sm font-semibold text-on-surface-variant">
+                  El paciente no tiene tratamientos prescritos.
+                </p>
+                <p className="mt-1 text-xs text-on-surface-variant/80">
+                  Los tratamientos se prescriben desde las consultas clínicas abiertas (UC-11).
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-surface-container-high/60">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-surface-container-low text-xs font-semibold uppercase text-on-surface-variant">
+                      <tr>
+                        <th className="p-4">Fecha</th>
+                        <th className="p-4">Consulta</th>
+                        <th className="p-4">Medicamento</th>
+                        <th className="p-4">Dosis y Vía</th>
+                        <th className="p-4">Frecuencia y Duración</th>
+                        <th className="p-4">Médico</th>
+                        <th className="p-4 text-right">Receta</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-container-high/30">
+                      {treatments.map((t) => (
+                        <tr key={t.id} className="hover:bg-surface-container-low/40 transition-colors">
+                          <td className="p-4 text-xs font-medium text-on-surface whitespace-nowrap">
+                            {new Date(t.created_at).toLocaleDateString('es-ES', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </td>
+                          <td className="p-4 text-xs font-semibold text-primary whitespace-nowrap">
+                            #{t.consultation_id}
+                          </td>
+                          <td className="p-4">
+                            <strong className="text-on-surface">{t.medication_name}</strong>
+                            {t.active_ingredient && (
+                              <div className="text-xs text-on-surface-variant">
+                                {t.active_ingredient}
+                              </div>
+                            )}
+                            <div className="mt-0.5 flex flex-wrap gap-1">
+                              {t.is_manual && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                  Fuera de catálogo
+                                </span>
+                              )}
+                              {t.allergy_confirmed && (
+                                <span className="rounded bg-error-container px-1.5 py-0.2 text-[10px] font-bold text-on-error-container">
+                                  Alergia confirmada
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4 text-xs">
+                            <span className="font-bold text-primary">
+                              {t.dose_mg} mg
+                              {t.dose_volume
+                                ? ` (${t.dose_volume} ${t.dose_volume_unit || 'ml'})`
+                                : ''}
+                            </span>
+                            <div className="text-on-surface-variant">
+                              Vía {t.route_label || t.route}
+                            </div>
+                          </td>
+                          <td className="p-4 text-xs text-on-surface-variant">
+                            <div>{t.frequency}</div>
+                            <div className="text-on-surface font-medium">{t.duration_days} días</div>
+                          </td>
+                          <td className="p-4 text-xs text-on-surface whitespace-nowrap">
+                            Dra./Dr. {t.vet.name}
+                          </td>
+                          <td className="p-4 text-right whitespace-nowrap">
+                            <Link
+                              href={t.prescription_url}
+                              className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-surface-container-high transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">print</span>
+                              <span>Ver receta</span>
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1047,7 +1274,7 @@ export default function Show({
               Plan Vacunal e Inmunizaciones
             </h3>
             <p className="mt-1 text-sm text-on-surface-variant">
-              El registro de biológicos, alertas de refuerzo y carnet oficial de vacunación se habilitará en la Fase 4.
+              El registro de biológicos, alertas de refuerzo y carnet oficial de vacunación se habilitará en la Fase 5.
             </p>
           </div>
         )}
@@ -1116,6 +1343,18 @@ export default function Show({
           pet={pet}
           backgroundTypes={backgroundTypes}
           onClose={() => setShowAddBackground(false)}
+        />
+      )}
+
+      {/* MODAL 8: PRESCRIBIR TRATAMIENTO (Fase 4: UC-11..13 / S2..S5) */}
+      {prescribeConsultation && (
+        <PrescribeTreatmentModal
+          consultation={prescribeConsultation}
+          pet={pet}
+          backgroundAllergies={allergies}
+          medications={activeMedications}
+          routes={safeRoutes}
+          onClose={() => setPrescribeConsultation(null)}
         />
       )}
     </SecurityLayout>
@@ -1239,6 +1478,515 @@ function WeightChart({ points }: { points: WeightPoint[] }) {
         ))}
       </svg>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// MODAL: PRESCRIBIR TRATAMIENTO (Fase 4: UC-11, UC-12, UC-13 / S2, S3, S4, S5)
+// ---------------------------------------------------------------------------
+
+function PrescribeTreatmentModal({
+  consultation,
+  pet,
+  backgroundAllergies,
+  medications,
+  routes,
+  onClose,
+}: {
+  consultation: Consultation;
+  pet: Pet & { current_weight: number | null };
+  backgroundAllergies: BackgroundEntry[];
+  medications: Medication[];
+  routes: Option[];
+  onClose: () => void;
+}) {
+  const [mode, setMode] = useState<'catalog' | 'manual'>('catalog');
+  const [selectedMedId, setSelectedMedId] = useState<string>('');
+  const [doseInfo, setDoseInfo] = useState<DoseCalculationResult | null>(null);
+  const [loadingDose, setLoadingDose] = useState(false);
+  const [clientError, setClientError] = useState<string | null>(null);
+
+  const form = useForm({
+    medication_id: '' as string | number,
+    medication_name: '',
+    dose_mg: '',
+    dose_volume: '',
+    route: routes[0]?.value || 'oral',
+    frequency: 'Cada 12 horas',
+    duration_days: '7',
+    instructions: '',
+    allergy_confirmed: false,
+  });
+
+  // Client-side allergy check helper (case and accent insensitive)
+  const checkAllergyMatch = (term: string): string[] => {
+    if (!term.trim()) return [];
+    const normalized = term
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    return backgroundAllergies
+      .filter((a) => {
+        const desc = a.description
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return desc.includes(normalized) || normalized.includes(desc);
+      })
+      .map((a) => a.description);
+  };
+
+  const manualMatches =
+    mode === 'manual'
+      ? checkAllergyMatch(form.data.medication_name)
+      : [];
+
+  const hasAllergyWarning =
+    mode === 'catalog'
+      ? Boolean(doseInfo?.allergy?.matched)
+      : manualMatches.length > 0;
+
+  const allergyList =
+    mode === 'catalog'
+      ? doseInfo?.allergy?.allergies || []
+      : manualMatches;
+
+  const handleMedicationChange = async (medId: string) => {
+    setSelectedMedId(medId);
+    setDoseInfo(null);
+    setClientError(null);
+    form.setData((prev) => ({
+      ...prev,
+      medication_id: medId ? Number(medId) : '',
+      dose_mg: '',
+      dose_volume: '',
+      allergy_confirmed: false,
+    }));
+
+    if (!medId) return;
+
+    setLoadingDose(true);
+    try {
+      const res = await fetch(
+        `/consultas/${consultation.id}/dosis?medication_id=${encodeURIComponent(medId)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      if (res.ok) {
+        const data: DoseCalculationResult = await res.json();
+        setDoseInfo(data);
+        if (data.min_mg !== null && data.min_mg !== undefined) {
+          form.setData((prev) => ({
+            ...prev,
+            medication_id: Number(medId),
+            dose_mg: String(data.min_mg),
+            dose_volume: data.min_volume !== null && data.min_volume !== undefined ? String(data.min_volume) : '',
+          }));
+        }
+      }
+    } catch {
+      // Gracefully handled
+    } finally {
+      setLoadingDose(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setClientError(null);
+
+    if (mode === 'catalog' && !form.data.medication_id) {
+      setClientError('Selecciona un medicamento del catálogo.');
+      return;
+    }
+
+    if (mode === 'manual' && !form.data.medication_name.trim()) {
+      setClientError('Ingresa el nombre del medicamento fuera de catálogo.');
+      return;
+    }
+
+    const dose = parseFloat(form.data.dose_mg);
+    if (isNaN(dose) || dose <= 0) {
+      setClientError('La dosis en mg debe ser un número positivo mayor a 0.');
+      return;
+    }
+
+    const days = parseInt(form.data.duration_days, 10);
+    if (isNaN(days) || days < 1) {
+      setClientError('La duración del tratamiento debe ser de al menos 1 día.');
+      return;
+    }
+
+    if (hasAllergyWarning && !form.data.allergy_confirmed) {
+      setClientError(
+        'El paciente tiene una alergia registrada a este medicamento. Debes marcar la confirmación explícita para continuar (RN-07).'
+      );
+      return;
+    }
+
+    form.transform((data) => ({
+      ...data,
+      medication_id: mode === 'catalog' ? Number(data.medication_id) : null,
+      medication_name: mode === 'manual' ? data.medication_name : undefined,
+      dose_mg: Number(data.dose_mg),
+      dose_volume: data.dose_volume ? Number(data.dose_volume) : null,
+      duration_days: Number(data.duration_days),
+      allergy_confirmed: hasAllergyWarning ? Boolean(data.allergy_confirmed) : undefined,
+    })).post(`/consultas/${consultation.id}/tratamientos`, {
+      onSuccess: onClose,
+    });
+  };
+
+  return (
+    <Modal title="Prescribir Tratamiento Médico" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Mode Selector: Catálogo vs Fuera de catálogo */}
+        <div className="flex rounded-xl bg-surface-container-low p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('catalog');
+              setClientError(null);
+            }}
+            className={`flex-1 rounded-lg py-2 transition-all cursor-pointer ${
+              mode === 'catalog'
+                ? 'bg-primary text-on-primary shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            Medicamento de Catálogo (con cálculo de dosis)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('manual');
+              setDoseInfo(null);
+              setClientError(null);
+            }}
+            className={`flex-1 rounded-lg py-2 transition-all cursor-pointer ${
+              mode === 'manual'
+                ? 'bg-primary text-on-primary shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            Fuera de Catálogo (Manual)
+          </button>
+        </div>
+
+        {/* CATALOG MODE */}
+        {mode === 'catalog' && (
+          <div className="space-y-3">
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Medicamento del catálogo <span className="text-error">*</span>
+                <select
+                  value={selectedMedId}
+                  onChange={(e) => handleMedicationChange(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Selecciona un fármaco...</option>
+                  {medications.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.active_ingredient}{' '}
+                      {m.commercial_name ? `(${m.commercial_name})` : ''} — {m.presentation} (
+                      {m.concentration} {m.concentration_unit_label || m.concentration_unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.errors.medication_id && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.medication_id}
+                </span>
+              )}
+            </div>
+
+            {loadingDose && (
+              <div className="flex items-center gap-2 rounded-xl bg-surface-container-low p-3 text-xs text-on-surface-variant">
+                <span className="material-symbols-outlined animate-spin text-[16px]">
+                  progress_activity
+                </span>
+                <span>Calculando dosis según el peso registrado ({consultation.weight} kg)...</span>
+              </div>
+            )}
+
+            {/* Dose Calculation Box (UC-12 / S4) */}
+            {doseInfo && !loadingDose && (
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                    Dosis Calculada según Peso ({doseInfo.weight ? `${doseInfo.weight} kg` : `${consultation.weight} kg`})
+                  </span>
+                  <span className="text-[11px] text-on-surface-variant">UC-12 / RN-09</span>
+                </div>
+
+                {doseInfo.message && (
+                  <p className="text-xs text-error font-semibold">{doseInfo.message}</p>
+                )}
+
+                {doseInfo.min_mg !== null && (
+                  <div className="grid gap-2 sm:grid-cols-2 pt-1 text-xs">
+                    <div className="rounded-lg bg-surface-container-lowest/80 p-2.5 shadow-xs">
+                      <span className="text-on-surface-variant">Rango terapéutico sugerido:</span>
+                      <p className="text-sm font-bold text-primary">
+                        {doseInfo.min_mg === doseInfo.max_mg
+                          ? `${doseInfo.min_mg} mg`
+                          : `${doseInfo.min_mg} – ${doseInfo.max_mg} mg`}
+                      </p>
+                    </div>
+
+                    {doseInfo.min_volume !== null && (
+                      <div className="rounded-lg bg-surface-container-lowest/80 p-2.5 shadow-xs">
+                        <span className="text-on-surface-variant">Volumen sugerido ({doseInfo.volume_unit}):</span>
+                        <p className="text-sm font-bold text-secondary">
+                          {doseInfo.min_volume === doseInfo.max_volume
+                            ? `${doseInfo.min_volume} ${doseInfo.volume_unit}`
+                            : `${doseInfo.min_volume} – ${doseInfo.max_volume} ${doseInfo.volume_unit}`}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {doseInfo.min_mg !== null && (
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        form.setData((prev) => ({
+                          ...prev,
+                          dose_mg: String(doseInfo.min_mg),
+                          dose_volume: doseInfo.min_volume ? String(doseInfo.min_volume) : '',
+                        }));
+                      }}
+                      className="rounded bg-surface-container px-2 py-1 text-[11px] font-semibold text-primary hover:bg-surface-container-high transition-colors"
+                    >
+                      Aplicar mínima ({doseInfo.min_mg} mg)
+                    </button>
+                    {doseInfo.min_mg !== doseInfo.max_mg && doseInfo.max_mg && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          form.setData((prev) => ({
+                            ...prev,
+                            dose_mg: String(doseInfo.max_mg),
+                            dose_volume: doseInfo.max_volume ? String(doseInfo.max_volume) : '',
+                          }));
+                        }}
+                        className="rounded bg-surface-container px-2 py-1 text-[11px] font-semibold text-primary hover:bg-surface-container-high transition-colors"
+                      >
+                        Aplicar máxima ({doseInfo.max_mg} mg)
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* MANUAL MODE (Fuera de catálogo / S3) */}
+        {mode === 'manual' && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-secondary/30 bg-secondary-container/50 p-3 text-xs text-on-secondary-container">
+              <strong>Medicamento fuera de catálogo:</strong> Se guardará en la historia clínica
+              sin cálculo automático de dosis (UC-11 alt A).
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Nombre del medicamento <span className="text-error">*</span>
+                <input
+                  type="text"
+                  required
+                  value={form.data.medication_name}
+                  onChange={(e) => form.setData('medication_name', e.target.value)}
+                  placeholder="Ej. Doxiciclina 100 mg cápsulas..."
+                  className={inputClass}
+                />
+              </label>
+              {form.errors.medication_name && (
+                <span className="mt-1 block text-xs font-medium text-error">
+                  {form.errors.medication_name}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ALLERGY WARNING BANNER & CONFIRMATION CHECKBOX (UC-13 / S5 / RN-07) */}
+        {hasAllergyWarning && (
+          <div className="rounded-xl border border-error/40 bg-error-container p-4 text-on-error-container space-y-2 shadow-xs">
+            <div className="flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-[22px] text-error">warning</span>
+              <div>
+                <strong className="block text-xs uppercase tracking-wider text-error">
+                  ALERTA DE ALERGIA DETECTADA (RN-07)
+                </strong>
+                <p className="mt-0.5 text-xs text-on-error-container/90">
+                  El paciente tiene registrada una alergia con coincidencia en:{' '}
+                  <strong>{allergyList.join(', ')}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2 rounded-lg bg-surface-container-lowest/90 p-2.5 text-xs font-semibold text-on-surface cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={form.data.allergy_confirmed}
+                onChange={(e) => form.setData('allergy_confirmed', e.target.checked)}
+                className="mt-0.5 rounded text-error focus:ring-error"
+              />
+              <span>
+                Confirmo la prescripción bajo mi responsabilidad facultativa a pesar de la alerta de
+                alergia (RN-07).
+              </span>
+            </label>
+            {form.errors.allergy_confirmed && (
+              <span className="block text-xs font-medium text-error">
+                {form.errors.allergy_confirmed}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* DOSAGE, ROUTE, FREQUENCY & DURATION */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Dosis a administrar (mg) <span className="text-error">*</span>
+              <input
+                type="number"
+                step="any"
+                min="0.0001"
+                required
+                value={form.data.dose_mg}
+                onChange={(e) => form.setData('dose_mg', e.target.value)}
+                placeholder="Ej. 125"
+                className={inputClass}
+              />
+            </label>
+            {form.errors.dose_mg && (
+              <span className="mt-1 block text-xs font-medium text-error">{form.errors.dose_mg}</span>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Dosis en volumen o unidades (opcional)
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={form.data.dose_volume}
+                onChange={(e) => form.setData('dose_volume', e.target.value)}
+                placeholder="Ej. 2.5 (ml o tabletas)"
+                className={inputClass}
+              />
+            </label>
+            {form.errors.dose_volume && (
+              <span className="mt-1 block text-xs font-medium text-error">
+                {form.errors.dose_volume}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Vía de administración <span className="text-error">*</span>
+              <select
+                value={form.data.route}
+                onChange={(e) => form.setData('route', e.target.value)}
+                className={inputClass}
+              >
+                {routes.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {form.errors.route && (
+              <span className="mt-1 block text-xs font-medium text-error">{form.errors.route}</span>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Frecuencia <span className="text-error">*</span>
+              <input
+                type="text"
+                required
+                value={form.data.frequency}
+                onChange={(e) => form.setData('frequency', e.target.value)}
+                placeholder="Ej. Cada 12 horas, Cada 24 horas..."
+                className={inputClass}
+              />
+            </label>
+            {form.errors.frequency && (
+              <span className="mt-1 block text-xs font-medium text-error">
+                {form.errors.frequency}
+              </span>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Duración (días) <span className="text-error">*</span>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                required
+                value={form.data.duration_days}
+                onChange={(e) => form.setData('duration_days', e.target.value)}
+                placeholder="Ej. 7"
+                className={inputClass}
+              />
+            </label>
+            {form.errors.duration_days && (
+              <span className="mt-1 block text-xs font-medium text-error">
+                {form.errors.duration_days}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Instrucciones / Posología */}
+        <div>
+          <label className="block text-sm font-semibold text-on-surface">
+            Indicaciones especiales e instrucciones
+            <textarea
+              rows={2}
+              value={form.data.instructions}
+              onChange={(e) => form.setData('instructions', e.target.value)}
+              placeholder="Ej. Administrar junto con alimento. Suspender si presenta diarrea..."
+              className={inputClass}
+            />
+          </label>
+          {form.errors.instructions && (
+            <span className="mt-1 block text-xs font-medium text-error">
+              {form.errors.instructions}
+            </span>
+          )}
+        </div>
+
+        {clientError && (
+          <div className="rounded-xl border border-error/40 bg-error-container p-3 text-xs font-semibold text-on-error-container">
+            {clientError}
+          </div>
+        )}
+
+        <ModalActions
+          onClose={onClose}
+          label="Prescribir y guardar tratamiento"
+          disabled={form.processing}
+        />
+      </form>
+    </Modal>
   );
 }
 
