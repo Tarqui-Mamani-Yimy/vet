@@ -17,9 +17,9 @@ class VaccineAlertService
             return [];
         }
 
-        $applications = $pet->vaccineApplications()->with('vaccine')
-            ->orderByDesc('applied_at')->orderByDesc('id')->get()
-            ->unique('vaccine_id');
+        $applications = $pet->relationLoaded('vaccineApplications')
+            ? $pet->vaccineApplications->sortBy([['applied_at', 'desc'], ['id', 'desc']])->unique('vaccine_id')
+            : $pet->vaccineApplications()->with('vaccine')->orderByDesc('applied_at')->orderByDesc('id')->get()->unique('vaccine_id');
         $today = Carbon::today();
         $limit = $today->copy()->addDays(30);
 

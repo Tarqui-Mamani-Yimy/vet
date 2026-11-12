@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\ClinicalHistoryController;
 use App\Http\Controllers\ClinicSettingsController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PendingVaccinationController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\Profile\PasswordController;
 use App\Http\Controllers\QueueController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServiceCatalogController;
 use App\Http\Controllers\TreatmentController;
@@ -35,8 +37,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticationController::class, 'destroy'])->name('logout');
     Route::middleware('password.change')->group(function () {
-        Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
-        Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
+        Route::get('/', fn () => redirect()->route('dashboard'))->name('home');
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::get('/buscar', SearchController::class)->name('search');
         Route::get('/directorio', [OwnerController::class, 'index'])->name('directorio');
         Route::get('/propietarios/{owner}', [OwnerController::class, 'show'])->name('owners.show');
@@ -58,7 +60,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/mascotas/{pet}/estado', [PetController::class, 'updateStatus'])->name('pets.status');
         Route::get('/farmacia', fn () => Inertia::render('Farmacia'))->name('farmacia');
         Route::get('/facturacion', fn () => Inertia::render('Facturacion'))->name('facturacion');
-        Route::get('/reportes', fn () => Inertia::render('Reportes'))->name('reportes');
         Route::get('/permisos', fn () => Inertia::render('Permisos'))->name('permisos');
         Route::get('/profile/password', [PasswordController::class, 'edit'])->name('profile.password.edit');
         Route::put('/profile/password', [PasswordController::class, 'update'])->name('profile.password.update');
@@ -109,10 +110,16 @@ Route::middleware('auth')->group(function () {
             Route::post('/cobros/{charge}/pagos', [CashController::class, 'payment'])->name('charges.payments.store');
         });
         Route::get('/caja/historial', [CashController::class, 'history'])->middleware('role:administrador,recepcionista')->name('cash.history');
+        Route::get('/caja/historial/exportar', [ReportsController::class, 'cashExport'])->middleware('role:administrador')->name('cash.history.export');
         Route::get('/caja/{cashSession}', [CashController::class, 'show'])->middleware('role:administrador,recepcionista')->name('cash.show');
         Route::get('/cobros/{charge}/comprobante', [CashController::class, 'receipt'])->middleware('role:administrador,recepcionista')->name('charges.receipt');
         Route::get('/tipo-cambio', [CashController::class, 'exchange'])->name('exchange.index');
         Route::post('/tipo-cambio/actualizar', [CashController::class, 'refresh'])->name('exchange.refresh');
+
+        Route::middleware('role:administrador')->group(function () {
+            Route::get('/reportes', [ReportsController::class, 'index'])->name('reportes');
+            Route::get('/reportes/exportar', [ReportsController::class, 'export'])->name('reportes.export');
+        });
 
         Route::middleware('role:administrador,veterinario,recepcionista')->group(function () {
             Route::get('/tratamientos/{treatment}/receta', [PrescriptionController::class, 'show'])->name('prescriptions.show');

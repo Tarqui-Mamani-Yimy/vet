@@ -15,6 +15,7 @@ use App\Models\Service;
 use App\Services\AuditLogger;
 use App\Services\ChargeService;
 use App\Services\ExchangeRateService;
+use App\Services\Reports\CashHistoryReport;
 use App\Support\CashSessionData;
 use App\Support\ChargeData;
 use App\Support\ClinicSettings;
@@ -41,7 +42,7 @@ class CashController extends Controller
         return Inertia::render('Caja/Index', ['session' => $session ? CashSessionData::make($session) : null, 'pendingAttentions' => $pending,
             'services' => Service::query()->where('is_active', true)->orderBy('name')->get()->map(fn ($service): array => ServiceData::make($service))->all(),
             'paymentMethods' => collect(PaymentMethod::cases())->map(fn ($method): array => ['value' => $method->value, 'label' => $method->label()])->all(),
-            'recentSessions' => CashSession::query()->where('user_id', $request->user()->id)->latest('opened_at')->limit(5)->with('receptionist')->get()->map(fn ($s): array => CashSessionData::make($s))->all()]);
+            'recentSessions' => CashSessionData::makeMany(CashSession::query()->where('user_id', $request->user()->id)->latest('opened_at')->limit(5)->with('receptionist')->get())]);
     }
 
     public function open(Request $request, AuditLogger $audit): RedirectResponse
@@ -94,10 +95,8 @@ class CashController extends Controller
     public function history(Request $request): Response
     {
         $data = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
-        $query = CashSession::query()->with('receptionist')->when($request->user()->role !== Role::Administrador, fn ($q) => $q->where('user_id', $request->user()->id))
-            ->when($data['from'] ?? null, fn ($q, $from) => $q->whereDate('opened_at', '>=', $from))->when($data['to'] ?? null, fn ($q, $to) => $q->whereDate('opened_at', '<=', $to))->latest('opened_at');
 
-        return Inertia::render('Caja/Historial', ['sessions' => $query->get()->map(fn ($s): array => CashSessionData::make($s))->all(), 'filters' => ['from' => $data['from'] ?? null, 'to' => $data['to'] ?? null]]);
+        return Inertia::render('Caja/Historial', app(CashHistoryReport::class)->make($data, $request->user()));
     }
 
     public function charge(Request $request, ChargeService $service, AuditLogger $audit): RedirectResponse
