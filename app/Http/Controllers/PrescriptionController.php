@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pet;
 use App\Models\Treatment;
+use App\Support\ClinicSettings;
 use App\Support\OwnerPetData;
 use App\Support\PrescriptionGuard;
 use App\Support\TreatmentData;
@@ -40,7 +41,7 @@ class PrescriptionController extends Controller
         $pet->owner->loadCount('pets');
 
         return Inertia::render('Recetas/Show', [
-            'clinic' => config('clinic'),
+            'clinic' => ClinicSettings::make(),
             'treatment' => TreatmentData::make($treatment),
             'pet' => OwnerPetData::petData($pet, true),
             'owner' => OwnerPetData::ownerData($pet->owner),

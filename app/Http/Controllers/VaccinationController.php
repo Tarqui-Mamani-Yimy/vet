@@ -8,6 +8,7 @@ use App\Models\Vaccine;
 use App\Models\VaccineApplication;
 use App\Services\AuditLogger;
 use App\Services\NextDoseCalculator;
+use App\Support\ClinicSettings;
 use App\Support\OwnerPetData;
 use App\Support\VaccineApplicationData;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +83,7 @@ class VaccinationController extends Controller
             ->map(fn (VaccineApplication $application): array => VaccineApplicationData::make($application))->all();
 
         return Inertia::render('Vacunas/Carnet', [
-            'clinic' => config('clinic'),
+            'clinic' => ClinicSettings::make(),
             'pet' => OwnerPetData::petData($pet, true),
             'owner' => OwnerPetData::ownerData($pet->owner),
             'applications' => $applications,
@@ -96,7 +97,7 @@ class VaccinationController extends Controller
         $application->pet->owner->loadCount('pets');
 
         return Inertia::render('Vacunas/Certificado', [
-            'clinic' => config('clinic'),
+            'clinic' => ClinicSettings::make(),
             'pet' => OwnerPetData::petData($application->pet, true),
             'owner' => OwnerPetData::ownerData($application->pet->owner),
             'application' => VaccineApplicationData::make($application),

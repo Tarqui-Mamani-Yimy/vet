@@ -4,7 +4,9 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\AuthenticationController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\CashController;
 use App\Http\Controllers\ClinicalHistoryController;
+use App\Http\Controllers\ClinicSettingsController;
 use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PendingVaccinationController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\Profile\PasswordController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ServiceCatalogController;
 use App\Http\Controllers\TreatmentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VaccinationController;
@@ -79,6 +82,10 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('role:administrador')->group(function () {
+            Route::post('/catalogos/servicios', [ServiceCatalogController::class, 'store'])->name('services.store');
+            Route::put('/catalogos/servicios/{service}', [ServiceCatalogController::class, 'update'])->name('services.update');
+            Route::post('/catalogos/servicios/{service}/estado', [ServiceCatalogController::class, 'status'])->name('services.status');
+            Route::post('/catalogos/clinica', [ClinicSettingsController::class, 'update'])->name('clinic.update');
             Route::get('/catalogos', [MedicationController::class, 'index'])->name('catalogos');
             Route::post('/catalogos/medicamentos', [MedicationController::class, 'store'])->name('medications.store');
             Route::put('/catalogos/medicamentos/{medication}', [MedicationController::class, 'update'])->name('medications.update');
@@ -93,6 +100,19 @@ Route::middleware('auth')->group(function () {
             Route::put('/usuarios/{user}/password', [UserController::class, 'resetPassword'])->name('usuarios.password');
             Route::get('/bitacora', [AuditLogController::class, 'index'])->name('bitacora');
         });
+
+        Route::middleware('role:recepcionista')->group(function () {
+            Route::get('/caja', [CashController::class, 'index'])->name('cash.index');
+            Route::post('/caja/abrir', [CashController::class, 'open'])->name('cash.open');
+            Route::post('/caja/cerrar', [CashController::class, 'close'])->name('cash.close');
+            Route::post('/cobros', [CashController::class, 'charge'])->name('charges.store');
+            Route::post('/cobros/{charge}/pagos', [CashController::class, 'payment'])->name('charges.payments.store');
+        });
+        Route::get('/caja/historial', [CashController::class, 'history'])->middleware('role:administrador,recepcionista')->name('cash.history');
+        Route::get('/caja/{cashSession}', [CashController::class, 'show'])->middleware('role:administrador,recepcionista')->name('cash.show');
+        Route::get('/cobros/{charge}/comprobante', [CashController::class, 'receipt'])->middleware('role:administrador,recepcionista')->name('charges.receipt');
+        Route::get('/tipo-cambio', [CashController::class, 'exchange'])->name('exchange.index');
+        Route::post('/tipo-cambio/actualizar', [CashController::class, 'refresh'])->name('exchange.refresh');
 
         Route::middleware('role:administrador,veterinario,recepcionista')->group(function () {
             Route::get('/tratamientos/{treatment}/receta', [PrescriptionController::class, 'show'])->name('prescriptions.show');

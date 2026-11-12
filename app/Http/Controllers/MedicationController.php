@@ -9,9 +9,12 @@ use App\Http\Requests\StoreMedicationRequest;
 use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Requests\UpdateMedicationStatusRequest;
 use App\Models\Medication;
+use App\Models\Service;
 use App\Models\Vaccine;
 use App\Services\AuditLogger;
+use App\Support\ClinicSettings;
 use App\Support\MedicationData;
+use App\Support\ServiceData;
 use App\Support\VaccineData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +31,8 @@ class MedicationController extends Controller
             'vaccines' => Vaccine::query()->orderBy('name')->orderBy('id')->get()->map(fn (Vaccine $vaccine): array => VaccineData::make($vaccine))->all(),
             'productTypes' => $this->options(ProductType::cases()),
             'species' => $this->options(Species::cases()),
+            'services' => Service::query()->orderBy('name')->get()->map(fn (Service $service): array => ServiceData::make($service))->all(),
+            'clinicSettings' => ClinicSettings::make(),
         ]);
     }
 
