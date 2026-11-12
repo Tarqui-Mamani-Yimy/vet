@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ConcentrationUnit;
+use App\Enums\ProductType;
+use App\Enums\Species;
 use App\Http\Requests\StoreMedicationRequest;
 use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Requests\UpdateMedicationStatusRequest;
 use App\Models\Medication;
+use App\Models\Vaccine;
 use App\Services\AuditLogger;
 use App\Support\MedicationData;
+use App\Support\VaccineData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -21,6 +25,9 @@ class MedicationController extends Controller
         return Inertia::render('Catalogos', [
             'medications' => Medication::query()->orderBy('active_ingredient')->orderBy('id')->get()->map(fn (Medication $medication): array => MedicationData::make($medication))->all(),
             'concentrationUnits' => $this->options(ConcentrationUnit::cases()),
+            'vaccines' => Vaccine::query()->orderBy('name')->orderBy('id')->get()->map(fn (Vaccine $vaccine): array => VaccineData::make($vaccine))->all(),
+            'productTypes' => $this->options(ProductType::cases()),
+            'species' => $this->options(Species::cases()),
         ]);
     }
 

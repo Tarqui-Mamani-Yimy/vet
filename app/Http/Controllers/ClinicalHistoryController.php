@@ -22,10 +22,15 @@ use App\Models\ConsultationNote;
 use App\Models\Medication;
 use App\Models\Pet;
 use App\Models\Treatment;
+use App\Models\Vaccine;
+use App\Models\VaccineApplication;
 use App\Services\AuditLogger;
+use App\Services\VaccineAlertService;
 use App\Support\MedicationData;
 use App\Support\OwnerPetData;
 use App\Support\TreatmentData;
+use App\Support\VaccineApplicationData;
+use App\Support\VaccineData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +67,7 @@ class ClinicalHistoryController extends Controller
         return Inertia::render('Expediente/Index', ['recentPets' => $recentPets]);
     }
 
-    public function show(Request $request, Pet $pet): Response
+    public function show(Request $request, Pet $pet, VaccineAlertService $vaccineAlertService): Response
     {
         $appointmentId = filter_var($request->query('appointment_id'), FILTER_VALIDATE_INT);
         $pet->load('owner');
@@ -84,6 +89,9 @@ class ClinicalHistoryController extends Controller
         $appointment = $appointmentId === false || $appointmentId === null
             ? null
             : $pet->appointments()->whereKey($appointmentId)->first();
+        $vaccinations = $pet->vaccineApplications()->with(['vaccine', 'vet'])
+            ->orderByDesc('applied_at')->orderByDesc('id')->get()
+            ->map(fn (VaccineApplication $application): array => VaccineApplicationData::make($application))->all();
 
         return Inertia::render('Expediente/Show', [
             'pet' => OwnerPetData::petData($pet, includeCurrentWeight: true),
@@ -98,6 +106,12 @@ class ClinicalHistoryController extends Controller
             'medications' => Medication::query()->where('is_active', true)->orderBy('active_ingredient')->get()->map(fn (Medication $medication): array => MedicationData::make($medication))->all(),
             'routes' => $this->options(AdministrationRoute::cases()),
             'treatments' => $treatments,
+            'vaccines' => Vaccine::query()->where('is_active', true)->orderBy('name')->get()
+                ->filter(fn (Vaccine $vaccine): bool => in_array($pet->species->value, $vaccine->species, true))
+                ->map(fn (Vaccine $vaccine): array => VaccineData::make($vaccine))->values()->all(),
+            'vaccinations' => $vaccinations,
+            'vaccineAlerts' => $vaccineAlertService->forPet($pet),
+            'vaccinationCardUrl' => route('vaccinations.card', $pet),
         ]);
     }
 

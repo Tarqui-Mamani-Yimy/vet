@@ -59,6 +59,11 @@ class Pet extends Model
         return $this->hasMany(BackgroundEntry::class);
     }
 
+    public function vaccineApplications(): HasMany
+    {
+        return $this->hasMany(VaccineApplication::class);
+    }
+
     protected function ageLabel(): Attribute
     {
         return Attribute::get(function (): string {

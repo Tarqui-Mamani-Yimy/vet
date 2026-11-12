@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\ClinicalHistoryController;
 use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\PendingVaccinationController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\Profile\PasswordController;
@@ -14,6 +15,8 @@ use App\Http\Controllers\QueueController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TreatmentController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VaccinationController;
+use App\Http\Controllers\VaccineCatalogController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -71,6 +74,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/mascotas/{pet}/peso', [ClinicalHistoryController::class, 'weightHistory'])->name('clinical.weight');
             Route::get('/consultas/{consultation}/dosis', [TreatmentController::class, 'dose'])->name('treatments.dose');
             Route::post('/consultas/{consultation}/tratamientos', [TreatmentController::class, 'store'])->name('treatments.store');
+            Route::get('/mascotas/{pet}/vacunas/proxima-dosis', [VaccinationController::class, 'nextDose'])->name('vaccinations.next-dose');
+            Route::post('/mascotas/{pet}/vacunas', [VaccinationController::class, 'store'])->name('vaccinations.store');
         });
 
         Route::middleware('role:administrador')->group(function () {
@@ -78,6 +83,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/catalogos/medicamentos', [MedicationController::class, 'store'])->name('medications.store');
             Route::put('/catalogos/medicamentos/{medication}', [MedicationController::class, 'update'])->name('medications.update');
             Route::post('/catalogos/medicamentos/{medication}/estado', [MedicationController::class, 'updateStatus'])->name('medications.status');
+            Route::post('/catalogos/vacunas', [VaccineCatalogController::class, 'store'])->name('vaccines.store');
+            Route::put('/catalogos/vacunas/{vaccine}', [VaccineCatalogController::class, 'update'])->name('vaccines.update');
+            Route::post('/catalogos/vacunas/{vaccine}/estado', [VaccineCatalogController::class, 'updateStatus'])->name('vaccines.status');
             Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
             Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
             Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('usuarios.update');
@@ -89,6 +97,9 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:administrador,veterinario,recepcionista')->group(function () {
             Route::get('/tratamientos/{treatment}/receta', [PrescriptionController::class, 'show'])->name('prescriptions.show');
             Route::get('/mascotas/{pet}/recetas', [PrescriptionController::class, 'index'])->name('prescriptions.index');
+            Route::get('/vacunas/pendientes', [PendingVaccinationController::class, 'index'])->name('vaccinations.pending');
+            Route::get('/mascotas/{pet}/carnet-vacunas', [VaccinationController::class, 'card'])->name('vaccinations.card');
+            Route::get('/vacunas/{application}/certificado', [VaccinationController::class, 'certificate'])->name('vaccinations.certificate');
         });
     });
 });
