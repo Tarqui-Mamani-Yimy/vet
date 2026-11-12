@@ -19,6 +19,7 @@ export interface SharedProps {
     error: string | null;
     existing_owner_id: number | null;
   };
+  clinic?: ClinicSettings;
 }
 
 export type PageProps<T extends Record<string, unknown> = Record<string, never>> = SharedProps & T;
@@ -336,6 +337,7 @@ export interface ClinicInfo {
   nit: string;
   address: string;
   phone: string;
+  logo_url?: string | null;
 }
 
 export interface PrescriptionItem {
@@ -437,6 +439,135 @@ export interface PendingVaccineItem {
   status: 'vencida' | 'proxima';
   status_label: string;
   days: number;
+}
+
+// Phase 6 - Services, Clinic Data, Cashier, Charges, Exchange Rate
+
+export interface Service {
+  id: number;
+  name: string;
+  description: string | null;
+  price: string;
+  is_active: boolean;
+}
+
+export interface ClinicSettings {
+  name: string;
+  nit: string;
+  address: string;
+  phone: string;
+  logo_url: string | null;
+}
+
+export interface TotalByMethod {
+  method: string;
+  label: string;
+  total: string;
+}
+
+export interface CashSession {
+  id: number;
+  status: 'abierta' | 'cerrada';
+  status_label: string;
+  opened_at: string;
+  closed_at: string | null;
+  opening_amount: string;
+  receptionist: {
+    id: number;
+    name: string;
+  };
+  totals_by_method: TotalByMethod[];
+  cash_payments_total: string;
+  expected_cash: string;
+  counted_cash: string | null;
+  difference: string | null;
+  justification: string | null;
+}
+
+export interface ChargeItem {
+  service_id: number;
+  service_name: string;
+  unit_price: string;
+  quantity: number;
+  line_total: string;
+}
+
+export interface ChargePayment {
+  id: number;
+  method: string;
+  method_label: string;
+  amount: string;
+  paid_at: string;
+  receptionist: {
+    id: number;
+    name: string;
+  };
+}
+
+export interface Charge {
+  id: number;
+  consultation_id: number;
+  pet: {
+    id: number;
+    name: string;
+  };
+  owner: {
+    id: number;
+    full_name: string;
+  };
+  items: ChargeItem[];
+  subtotal: string;
+  discount_amount: string | null;
+  discount_reason: string | null;
+  discount_authorized_by: {
+    id: number;
+    name: string;
+  } | null;
+  total: string;
+  paid_total: string;
+  balance: string;
+  payment_status: 'pendiente' | 'pago_parcial' | 'pagada';
+  payment_status_label: string;
+  payments: ChargePayment[];
+  created_at: string;
+  receipt_url: string;
+}
+
+export interface PendingAttention {
+  consultation_id: number;
+  closed_at: string;
+  pet: {
+    id: number;
+    name: string;
+    species_label: string;
+  };
+  owner: {
+    id: number;
+    full_name: string;
+  };
+  vet: {
+    id: number;
+    name: string;
+  };
+  payment_status: 'pendiente' | 'pago_parcial' | 'pagada';
+  payment_status_label: string;
+  charge_id: number | null;
+  balance: string;
+}
+
+export interface ExchangeRate {
+  buy_average: string | number;
+  sell_average: string | number;
+  rate: string | number;
+  fetched_at: string;
+  variation: string | number | null;
+  variation_percent: string | number | null;
+  previous_rate: string | number | null;
+}
+
+export interface ExchangeRateHistoryPoint {
+  fetched_at: string;
+  rate: string | number;
 }
 
 

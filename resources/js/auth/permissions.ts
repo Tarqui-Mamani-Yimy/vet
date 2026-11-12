@@ -68,7 +68,8 @@ export type Permission =
   | 'vaccines.alerts.view'
   | 'vaccines.certificate'
   | 'vaccines.due.view'
-  | 'billing.manage';
+  | 'billing.manage'
+  | 'cash.history';
 
 export interface PermissionDefinition {
   key: Permission;
@@ -117,7 +118,8 @@ export const PERMISSIONS: PermissionDefinition[] = [
   { key: 'vaccines.certificate', label: 'Emitir carnet o certificado de vacunación', module: 'Vacunación', requirements: ['RU-VET-13'], rules: [], roles: ['veterinario'] },
   { key: 'vaccines.due.view', label: 'Listar vacunas próximas a vencer para contactar propietarios', module: 'Vacunación', requirements: ['RU-REC-08'], rules: [], roles: ['recepcionista'] },
 
-  { key: 'billing.manage', label: 'Registrar cobro de servicios prestados', module: 'Cobros', requirements: ['RU-REC-09'], rules: [], roles: ['recepcionista'] },
+  { key: 'billing.manage', label: 'Registrar cobro de servicios prestados y operaciones de caja', module: 'Cobros', requirements: ['RU-REC-09', 'RU-REC-11', 'RU-REC-12'], rules: ['RN-11', 'RN-12'], roles: ['recepcionista'] },
+  { key: 'cash.history', label: 'Consultar historial de cierres de caja y arqueos', module: 'Cobros', requirements: ['RU-REC-12'], rules: ['RN-12'], roles: ['administrador'] },
 ];
 
 export const BUSINESS_RULES: Record<string, string> = {
@@ -130,6 +132,9 @@ export const BUSINESS_RULES: Record<string, string> = {
   'RN-07': 'No se puede prescribir un medicamento al que el paciente tenga alergia registrada sin la confirmación explícita del médico veterinario.',
   'RN-08': 'Un paciente en estado "Fallecido" no puede recibir nuevas citas, consultas ni vacunas.',
   'RN-09': 'El peso del paciente es obligatorio en cada consulta, ya que se utiliza para el cálculo de dosis.',
+  'RN-10': 'El tipo de cambio Bs/USD se obtiene de la API de Binance P2P como referencia de mercado y es solo informativo: no modifica automáticamente las tarifas ni los cobros, que se registran en bolivianos.',
+  'RN-11': 'Solo se pueden registrar cobros si el recepcionista tiene una caja abierta, y cada recepcionista puede tener una sola caja abierta a la vez.',
+  'RN-12': 'Al cerrar la caja, el sistema compara el efectivo contado con el esperado (monto inicial más cobros en efectivo); toda diferencia debe justificarse y una caja cerrada no puede reabrirse ni modificarse.',
 };
 
 const PERMISSIONS_BY_KEY = new Map(PERMISSIONS.map((permission) => [permission.key, permission]));
@@ -154,6 +159,9 @@ export type AppView =
   | 'expediente'
   | 'vacunas/pendientes'
   | 'farmacia'
+  | 'caja'
+  | 'caja/historial'
+  | 'tipo-cambio'
   | 'facturacion'
   | 'usuarios'
   | 'catalogos'
@@ -173,9 +181,11 @@ export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: '
   { id: 'expediente', label: 'Historia Clínica y Vacunas', icon: 'medical_services', section: 'Operación', anyOf: ['clinical.view'] },
   { id: 'vacunas/pendientes', label: 'Vacunas Pendientes', icon: 'event_upcoming', section: 'Operación', anyOf: [] },
   { id: 'farmacia', label: 'Medicamentos', icon: 'vaccines', section: 'Operación', anyOf: ['catalog.view'] },
-  { id: 'facturacion', label: 'Cobros', icon: 'receipt_long', section: 'Operación', anyOf: ['billing.manage'] },
+  { id: 'caja', label: 'Caja', icon: 'point_of_sale', section: 'Operación', anyOf: ['billing.manage'] },
+  { id: 'tipo-cambio', label: 'Tipo de Cambio', icon: 'currency_exchange', section: 'Operación', anyOf: [] },
   { id: 'usuarios', label: 'Usuarios y Roles', icon: 'manage_accounts', section: 'Administración', anyOf: ['users.manage'] },
   { id: 'catalogos', label: 'Catálogos', icon: 'inventory_2', section: 'Administración', anyOf: ['catalog.vaccines.manage', 'catalog.medicines.manage', 'catalog.services.manage'] },
+  { id: 'caja/historial', label: 'Historial de Cierres', icon: 'history_edu', section: 'Administración', anyOf: ['cash.history'] },
   { id: 'reportes', label: 'Reportes', icon: 'monitoring', section: 'Administración', anyOf: ['reports.view'] },
   { id: 'bitacora', label: 'Bitácora de Auditoría', icon: 'history', section: 'Administración', anyOf: ['audit.view'] },
   { id: 'permisos', label: 'Matriz de Permisos', icon: 'verified_user', section: 'Demo', anyOf: [] },

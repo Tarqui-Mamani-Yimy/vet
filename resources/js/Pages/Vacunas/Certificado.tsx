@@ -87,9 +87,17 @@ export default function Certificado({
         <header className="border-b-2 border-primary/20 pb-6 print:border-black/30">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary print:border print:border-black">
-                <span className="material-symbols-outlined text-[32px]">verified</span>
-              </div>
+              {clinic?.logo_url ? (
+                <img
+                  src={clinic.logo_url}
+                  alt={clinic?.name || 'Logo de la clínica'}
+                  className="h-14 w-14 rounded-2xl object-contain border border-surface-container-high/60 p-0.5 print:border print:border-black"
+                />
+              ) : (
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary print:border print:border-black">
+                  <span className="material-symbols-outlined text-[32px]">verified</span>
+                </div>
+              )}
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-primary print:text-black">
                   {clinic?.name || 'Clínica Veterinaria VetCare'}

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../Components/SecurityLayout';
-import { Medication, Option, PageProps, Vaccine } from '../types';
+import { ClinicSettings, Medication, Option, PageProps, Service, Vaccine } from '../types';
+import { formatMoney } from '../utils/formatters';
 
 interface CatalogosProps extends PageProps {
   medications?: Medication[];
@@ -9,6 +10,8 @@ interface CatalogosProps extends PageProps {
   vaccines?: Vaccine[];
   productTypes?: Option[];
   species?: Option[];
+  services?: Service[];
+  clinicSettings?: ClinicSettings;
 }
 
 const defaultConcentrationUnits: Option[] = [
@@ -37,15 +40,18 @@ export default function Catalogos({
   vaccines = [],
   productTypes = defaultProductTypes,
   species = defaultSpecies,
+  services = [],
+  clinicSettings,
 }: CatalogosProps) {
   const { auth } = usePage<PageProps>().props;
   const isAdmin = auth.user?.role === 'administrador';
 
-  const [activeTab, setActiveTab] = useState<'medicamentos' | 'vacunas' | 'servicios'>(
+  const [activeTab, setActiveTab] = useState<'medicamentos' | 'vacunas' | 'servicios' | 'clinica'>(
     'medicamentos'
   );
   const [modalMedication, setModalMedication] = useState<Medication | null | 'new'>(null);
   const [modalVaccine, setModalVaccine] = useState<Vaccine | null | 'new'>(null);
+  const [modalService, setModalService] = useState<Service | null | 'new'>(null);
 
   const safeUnits = concentrationUnits.length > 0 ? concentrationUnits : defaultConcentrationUnits;
   const safeProductTypes = productTypes.length > 0 ? productTypes : defaultProductTypes;
@@ -67,6 +73,14 @@ export default function Catalogos({
     );
   };
 
+  const handleToggleServiceActive = (service: Service) => {
+    router.post(
+      `/catalogos/servicios/${service.id}/estado`,
+      { is_active: !service.is_active },
+      { preserveScroll: true }
+    );
+  };
+
   return (
     <SecurityLayout currentView="catalogos">
       <Head title="Catálogos - VetCare OS" />
@@ -80,7 +94,7 @@ export default function Catalogos({
             </p>
             <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">Catálogos</h1>
             <p className="mt-2 text-sm text-on-surface-variant">
-              Gestión centralizada de medicamentos, biológicos y tarifas de servicios.
+              Gestión centralizada de medicamentos, biológicos, tarifas y datos de la clínica.
             </p>
           </div>
 
@@ -105,10 +119,21 @@ export default function Catalogos({
               <span>Nueva vacuna o biológico</span>
             </button>
           )}
+
+          {activeTab === 'servicios' && isAdmin && (
+            <button
+              type="button"
+              onClick={() => setModalService('new')}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-xs transition-colors hover:bg-primary/90"
+            >
+              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span>Nuevo servicio</span>
+            </button>
+          )}
         </div>
 
         {/* Navigation Tabs */}
-        <nav className="flex items-center gap-2 border-b border-surface-container-high/60 pb-1">
+        <nav className="flex items-center gap-2 border-b border-surface-container-high/60 pb-1 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('medicamentos')}
@@ -152,8 +177,25 @@ export default function Catalogos({
           >
             <span className="material-symbols-outlined text-[18px]">receipt_long</span>
             <span>Servicios y Tarifas</span>
-            <span className="text-[10px] opacity-75">(Caja)</span>
+            <span className="rounded-full bg-surface-container-high/80 px-2 py-0.5 text-xs">
+              {services.length}
+            </span>
           </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('clinica')}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+                activeTab === 'clinica'
+                  ? 'bg-primary-container text-on-primary shadow-xs'
+                  : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">store</span>
+              <span>Datos de la Clínica</span>
+            </button>
+          )}
         </nav>
 
         {/* TAB 1: MEDICAMENTOS */}
@@ -373,19 +415,96 @@ export default function Catalogos({
           </section>
         )}
 
-        {/* TAB 3: SERVICIOS (Placeholder) */}
+        {/* TAB 3: SERVICIOS */}
         {activeTab === 'servicios' && (
-          <section className="rounded-2xl border border-dashed border-surface-container-high bg-surface-container-lowest p-12 text-center shadow-xs">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-container text-on-surface-variant">
-              <span className="material-symbols-outlined text-[32px]">receipt_long</span>
+          <section className="overflow-hidden rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-surface-container-low text-xs font-semibold uppercase text-on-surface-variant">
+                  <tr>
+                    <th className="p-4">Servicio</th>
+                    <th className="p-4">Descripción</th>
+                    <th className="p-4">Tarifa Vigente</th>
+                    <th className="p-4">Estado</th>
+                    {isAdmin && <th className="p-4 text-right">Acciones</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-container-high/30">
+                  {services.map((service) => (
+                    <tr
+                      key={service.id}
+                      className={`hover:bg-surface-container-low/40 transition-colors ${
+                        !service.is_active ? 'opacity-60' : ''
+                      }`}
+                    >
+                      <td className="p-4 font-bold text-on-surface">{service.name}</td>
+                      <td className="p-4 text-on-surface-variant">
+                        {service.description || '—'}
+                      </td>
+                      <td className="p-4 font-semibold text-primary">
+                        {formatMoney(service.price)}
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            service.is_active
+                              ? 'bg-secondary-container text-on-secondary-container'
+                              : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              service.is_active ? 'bg-secondary' : 'bg-outline'
+                            }`}
+                          />
+                          <span>{service.is_active ? 'Activo' : 'Inactivo'}</span>
+                        </span>
+                      </td>
+                      {isAdmin && (
+                        <td className="p-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setModalService(service)}
+                              className="rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleServiceActive(service)}
+                              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                                service.is_active
+                                  ? 'bg-surface-container text-on-surface-variant hover:text-error'
+                                  : 'bg-secondary-container text-on-secondary-container hover:bg-secondary-container/80'
+                              }`}
+                            >
+                              {service.is_active ? 'Desactivar' : 'Activar'}
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                  {services.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={isAdmin ? 5 : 4}
+                        className="p-12 text-center text-sm text-on-surface-variant"
+                      >
+                        No hay servicios médicos registrados en el catálogo.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-            <h3 className="mt-4 text-base font-bold text-on-surface">
-              Catálogo de Servicios y Tarifas
-            </h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              La configuración de prestaciones médicas y aranceles vigentes se habilitará en el módulo de Caja.
-            </p>
           </section>
+        )}
+
+        {/* TAB 4: DATOS DE LA CLÍNICA */}
+        {activeTab === 'clinica' && isAdmin && (
+          <ClinicSettingsCard clinicSettings={clinicSettings} />
         )}
       </div>
 
@@ -405,6 +524,14 @@ export default function Catalogos({
           productTypes={safeProductTypes}
           speciesOptions={safeSpecies}
           onClose={() => setModalVaccine(null)}
+        />
+      )}
+
+      {/* CREATE / EDIT MODAL SERVICES */}
+      {modalService && (
+        <ServiceModal
+          service={modalService === 'new' ? null : modalService}
+          onClose={() => setModalService(null)}
         />
       )}
     </SecurityLayout>
@@ -936,6 +1063,314 @@ function VaccineModal({
         />
       </form>
     </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// SERVICE CREATE / EDIT MODAL
+// ---------------------------------------------------------------------------
+
+function ServiceModal({
+  service,
+  onClose,
+}: {
+  service: Service | null;
+  onClose: () => void;
+}) {
+  const isEdit = Boolean(service);
+
+  const form = useForm({
+    name: service?.name ?? '',
+    description: service?.description ?? '',
+    price: service ? String(service.price) : '',
+  });
+
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+
+  const validate = (): boolean => {
+    const errs: Record<string, string> = {};
+
+    if (!form.data.name.trim()) {
+      errs.name = 'El nombre del servicio es obligatorio.';
+    }
+
+    const priceNum = parseFloat(form.data.price);
+    if (isNaN(priceNum) || priceNum <= 0) {
+      errs.price = 'El precio debe ser un número positivo mayor a 0.';
+    }
+
+    setClientErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    if (isEdit && service) {
+      form.put(`/catalogos/servicios/${service.id}`, {
+        onSuccess: onClose,
+      });
+    } else {
+      form.post('/catalogos/servicios', {
+        onSuccess: onClose,
+      });
+    }
+  };
+
+  return (
+    <Modal
+      title={isEdit ? `Editar Servicio: ${service?.name}` : 'Nuevo Servicio'}
+      onClose={onClose}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-semibold text-on-surface">
+            Nombre del servicio <span className="text-error">*</span>
+            <input
+              type="text"
+              required
+              value={form.data.name}
+              onChange={(e) => form.setData('name', e.target.value)}
+              placeholder="Ej. Consulta general, Cirugía menor, Vacunación..."
+              className={inputClass}
+            />
+          </label>
+          {(clientErrors.name || form.errors.name) && (
+            <span className="mt-1 block text-xs font-medium text-error">
+              {clientErrors.name || form.errors.name}
+            </span>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-on-surface">
+            Descripción (opcional)
+            <textarea
+              rows={3}
+              value={form.data.description}
+              onChange={(e) => form.setData('description', e.target.value)}
+              placeholder="Detalles sobre lo que incluye la prestación médica..."
+              className={inputClass}
+            />
+          </label>
+          {(clientErrors.description || form.errors.description) && (
+            <span className="mt-1 block text-xs font-medium text-error">
+              {clientErrors.description || form.errors.description}
+            </span>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-on-surface">
+            Tarifa / Precio (Bs) <span className="text-error">*</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              value={form.data.price}
+              onChange={(e) => form.setData('price', e.target.value)}
+              placeholder="Ej. 120.00"
+              className={inputClass}
+            />
+          </label>
+          <span className="mt-1 block text-[11px] text-on-surface-variant">
+            El sistema valida que el precio sea mayor a cero. Las modificaciones aplican solo a atenciones posteriores.
+          </span>
+          {(clientErrors.price || form.errors.price) && (
+            <span className="mt-1 block text-xs font-medium text-error">
+              {clientErrors.price || form.errors.price}
+            </span>
+          )}
+        </div>
+
+        <ModalActions
+          onClose={onClose}
+          label={isEdit ? 'Guardar cambios' : 'Registrar servicio'}
+          disabled={form.processing}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CLINIC SETTINGS CARD
+// ---------------------------------------------------------------------------
+
+function ClinicSettingsCard({ clinicSettings }: { clinicSettings?: ClinicSettings }) {
+  const form = useForm<{
+    name: string;
+    nit: string;
+    address: string;
+    phone: string;
+    logo: File | null;
+  }>({
+    name: clinicSettings?.name ?? '',
+    nit: clinicSettings?.nit ?? '',
+    address: clinicSettings?.address ?? '',
+    phone: clinicSettings?.phone ?? '',
+    logo: null,
+  });
+
+  const [logoPreview, setLogoPreview] = useState<string | null>(
+    clinicSettings?.logo_url ?? null
+  );
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    form.setData('logo', file);
+    if (file) {
+      setLogoPreview(URL.createObjectURL(file));
+    } else {
+      setLogoPreview(clinicSettings?.logo_url ?? null);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    form.post('/catalogos/clinica', {
+      forceFormData: true,
+      preserveScroll: true,
+    });
+  };
+
+  return (
+    <section className="rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-6 sm:p-8 shadow-xs">
+      <div className="max-w-2xl">
+        <div className="flex items-center gap-3 border-b border-surface-container-high/40 pb-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary">
+            <span className="material-symbols-outlined text-[24px]">apartment</span>
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-on-surface">Datos Institucionales de la Clínica</h2>
+            <p className="text-xs text-on-surface-variant">
+              Estos datos y el logo se mostrarán en la cabecera de recetas médicas, carnets y certificados de vacunación, y comprobantes de cobro.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Nombre de la Clínica <span className="text-error">*</span>
+              <input
+                type="text"
+                required
+                value={form.data.name}
+                onChange={(e) => form.setData('name', e.target.value)}
+                placeholder="Ej. Clínica Veterinaria San Roque"
+                className={inputClass}
+              />
+            </label>
+            {form.errors.name && (
+              <span className="mt-1 block text-xs font-medium text-error">{form.errors.name}</span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                NIT / Identificación Tributaria <span className="text-error">*</span>
+                <input
+                  type="text"
+                  required
+                  value={form.data.nit}
+                  onChange={(e) => form.setData('nit', e.target.value)}
+                  placeholder="Ej. 1028495023"
+                  className={inputClass}
+                />
+              </label>
+              {form.errors.nit && (
+                <span className="mt-1 block text-xs font-medium text-error">{form.errors.nit}</span>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-on-surface">
+                Teléfono de Contacto <span className="text-error">*</span>
+                <input
+                  type="text"
+                  required
+                  value={form.data.phone}
+                  onChange={(e) => form.setData('phone', e.target.value)}
+                  placeholder="Ej. +591 2 2456789 / 70123456"
+                  className={inputClass}
+                />
+              </label>
+              {form.errors.phone && (
+                <span className="mt-1 block text-xs font-medium text-error">{form.errors.phone}</span>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Dirección de la Clínica <span className="text-error">*</span>
+              <input
+                type="text"
+                required
+                value={form.data.address}
+                onChange={(e) => form.setData('address', e.target.value)}
+                placeholder="Ej. Av. 6 de Agosto #2450, Sopocachi, La Paz"
+                className={inputClass}
+              />
+            </label>
+            {form.errors.address && (
+              <span className="mt-1 block text-xs font-medium text-error">{form.errors.address}</span>
+            )}
+          </div>
+
+          {/* Logo upload with preview */}
+          <div>
+            <span className="block text-sm font-semibold text-on-surface">Logo de la Clínica</span>
+            <span className="text-xs text-on-surface-variant">
+              Formatos permitidos: PNG o JPG. Tamaño máximo: 2 MB.
+            </span>
+
+            <div className="mt-3 flex items-center gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-surface-container-high bg-surface-container-low overflow-hidden">
+                {logoPreview ? (
+                  <img
+                    src={logoPreview}
+                    alt="Logo de la clínica"
+                    className="h-full w-full object-contain p-1"
+                  />
+                ) : (
+                  <span className="material-symbols-outlined text-[32px] text-outline">
+                    image
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1">
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={handleFileChange}
+                  className="block w-full text-xs text-on-surface-variant file:mr-4 file:rounded-xl file:border-0 file:bg-surface-container-high file:px-4 file:py-2 file:text-xs file:font-semibold file:text-on-surface hover:file:bg-surface-container-high/80 cursor-pointer"
+                />
+                {form.errors.logo && (
+                  <span className="mt-1 block text-xs font-medium text-error">{form.errors.logo}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4">
+            <button
+              type="submit"
+              disabled={form.processing}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-on-primary shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[18px]">save</span>
+              <span>Guardar datos de la clínica</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
 

@@ -65,9 +65,17 @@ export default function Show({
         <header className="border-b-2 border-primary/20 pb-6 print:border-black/30">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary print:border print:border-black">
-                <span className="material-symbols-outlined text-[28px]">pets</span>
-              </div>
+              {clinic?.logo_url ? (
+                <img
+                  src={clinic.logo_url}
+                  alt={clinic?.name || 'Logo de la clínica'}
+                  className="h-12 w-12 rounded-xl object-contain border border-surface-container-high/60 p-0.5 print:border print:border-black"
+                />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary print:border print:border-black">
+                  <span className="material-symbols-outlined text-[28px]">pets</span>
+                </div>
+              )}
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-primary print:text-black">
                   {clinic?.name || 'Clínica Veterinaria VetCare'}
