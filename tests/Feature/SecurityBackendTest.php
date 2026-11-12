@@ -1,0 +1,375 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Jobs\SendPasswordRecoveryCode;
+use App\Mail\PasswordResetCodeMail;
+use App\Models\AuditLog;
+use App\Models\PasswordRecoveryCode;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
+use Tests\TestCase;
+
+class SecurityBackendTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_login_rejects_wrong_credentials_with_message_and_audit_entry(): void
+    {
+        $user = $this->makeUser();
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password'])
+            ->assertSessionHasErrors('username');
+        $this->assertSame('Usuario o contraseña incorrectos', session('errors')->first('username'));
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'module' => 'auth',
+            'action' => 'login_failed',
+        ]);
+    }
+
+    public function test_login_rejects_and_audits_deactivated_accounts(): void
+    {
+        $user = $this->makeUser(['is_active' => false]);
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password123'])
+            ->assertSessionHasErrors('username');
+        $this->assertStringContainsString('comuníquese con el Administrador', session('errors')->first('username'));
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'module' => 'auth',
+            'action' => 'login_deactivated',
+        ]);
+    }
+
+    public function test_admin_can_create_users_but_duplicate_username_is_rejected(): void
+    {
+        $admin = $this->makeUser(['role' => Role::Administrador]);
+        $this->actingAs($admin)->post('/usuarios', [
+            'name' => 'First User', 'username' => 'shared-name', 'email' => 'first@example.test',
+            'role' => Role::Veterinario->value, 'password' => 'password123',
+        ])->assertRedirect('/usuarios');
+
+        $this->actingAs($admin)->post('/usuarios', [
+            'name' => 'Second User', 'username' => 'shared-name', 'email' => 'second@example.test',
+            'role' => Role::Recepcionista->value, 'password' => 'password123',
+        ])->assertSessionHasErrors('username');
+        $this->assertSame('El nombre de usuario ya existe. Ingrese otro.', session('errors')->first('username'));
+
+        $this->assertDatabaseCount('users', 2);
+    }
+
+    public function test_non_admin_is_forbidden_from_users_and_audit_pages(): void
+    {
+        foreach ([Role::Veterinario, Role::Recepcionista] as $role) {
+            $this->actingAs($this->makeUser(['role' => $role]));
+
+            $this->get('/usuarios')->assertForbidden();
+            $this->get('/bitacora')->assertForbidden();
+        }
+    }
+
+    public function test_audit_entries_are_created_and_cannot_be_updated(): void
+    {
+        $admin = $this->makeUser(['role' => Role::Administrador]);
+        $this->actingAs($admin)->post('/usuarios', [
+            'name' => 'Audited User', 'username' => 'audited-user', 'email' => 'audited@example.test',
+            'role' => Role::Veterinario->value, 'password' => 'password123',
+        ])->assertRedirect('/usuarios');
+        $log = AuditLog::query()->firstOrFail();
+
+        $this->expectException(LogicException::class);
+        $log->description = 'tampered';
+        $log->save();
+    }
+
+    public function test_audit_entries_cannot_be_deleted(): void
+    {
+        $log = AuditLog::query()->create([
+            'module' => 'test', 'action' => 'created', 'description' => 'Immutable event',
+        ]);
+
+        $this->expectException(LogicException::class);
+        $log->delete();
+    }
+
+    public function test_password_recovery_code_is_hashed_expires_after_fifteen_minutes_and_is_single_use(): void
+    {
+        Mail::fake();
+        $user = $this->makeUser();
+        $this->post('/password/forgot', ['login' => $user->username])->assertRedirect();
+        $code = null;
+        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$code): bool {
+            $code = $mail->code;
+
+            return true;
+        });
+        $this->assertNotNull($code);
+        $code = (string) $code;
+        $this->assertDatabaseMissing('password_recovery_codes', ['code_hash' => $code]);
+
+        $this->post('/password/reset', [
+            'login' => $user->username, 'code' => $code, 'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertRedirect('/login');
+        $this->assertTrue(Hash::check('newpass123', $user->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id, 'module' => 'auth', 'action' => 'password_reset',
+        ]);
+
+        $this->post('/password/reset', [
+            'login' => $user->username, 'code' => $code, 'password' => 'otherpass123',
+            'password_confirmation' => 'otherpass123',
+        ])->assertSessionHasErrors('code');
+
+        $this->post('/password/forgot', ['login' => $user->username]);
+        $newCode = null;
+        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$newCode, $code): bool {
+            if ($mail->code === $code) {
+                return false;
+            }
+
+            $newCode = $mail->code;
+
+            return true;
+        });
+        $this->travel(16)->minutes();
+        $this->post('/password/reset', [
+            'login' => $user->username, 'code' => $newCode, 'password' => 'lastpass123',
+            'password_confirmation' => 'lastpass123',
+        ])->assertSessionHasErrors('code');
+    }
+
+    public function test_login_returns_a_spanish_validation_error_and_audits_a_sixth_attempt(): void
+    {
+        $user = $this->makeUser();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
+        }
+
+        $response = $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
+        $response->assertSessionHasErrors('username');
+        $message = $response->getSession()->get('errors')->first('username');
+        $this->assertMatchesRegularExpression(
+            '/^Demasiados intentos\. Intentá nuevamente en \d+ segundos\.$/',
+            $message,
+        );
+        preg_match('/en (\d+) segundos/', $message, $matches);
+        $this->assertSame((int) $response->headers->get('Retry-After'), (int) $matches[1]);
+        $this->assertSame(6, AuditLog::query()->where('user_id', $user->id)->where('action', 'login_failed')->count());
+    }
+
+    public function test_password_reset_returns_a_validation_error_after_five_attempts(): void
+    {
+        $user = $this->makeUser();
+        $payload = [
+            'login' => $user->username,
+            'code' => '000000',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ];
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/password/reset', $payload);
+        }
+
+        $response = $this->post('/password/reset', $payload);
+        $response->assertSessionHasErrors('code');
+        $message = $response->getSession()->get('errors')->first('code');
+        $this->assertMatchesRegularExpression(
+            '/^Demasiados intentos\. Intentá nuevamente en \d+ segundos\.$/',
+            $message,
+        );
+        preg_match('/en (\d+) segundos/', $message, $matches);
+        $this->assertSame((int) $response->headers->get('Retry-After'), (int) $matches[1]);
+    }
+
+    public function test_five_wrong_recovery_codes_invalidate_the_users_active_codes(): void
+    {
+        $user = $this->makeUser();
+        PasswordRecoveryCode::query()->create([
+            'user_id' => $user->id,
+            'code_hash' => Hash::make('123456'),
+            'expires_at' => now()->addMinutes(15),
+        ]);
+        $payload = [
+            'login' => $user->username,
+            'code' => '000000',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ];
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/password/reset', $payload)->assertSessionHasErrors('code');
+        }
+
+        $this->assertNotNull(PasswordRecoveryCode::query()->firstOrFail()->fresh()->used_at);
+    }
+
+    public function test_forgot_password_dispatches_the_same_job_for_known_and_unknown_logins(): void
+    {
+        Queue::fake();
+        $user = $this->makeUser();
+        $message = 'Si existe una cuenta activa, enviaremos un código de recuperación al correo registrado.';
+
+        $this->post('/password/forgot', ['login' => $user->username])->assertSessionHas('success', $message);
+        $this->post('/password/forgot', ['login' => 'unknown-login'])->assertSessionHas('success', $message);
+
+        Queue::assertPushed(SendPasswordRecoveryCode::class, fn (SendPasswordRecoveryCode $job): bool => $job->login === $user->username);
+        Queue::assertPushed(SendPasswordRecoveryCode::class, fn (SendPasswordRecoveryCode $job): bool => $job->login === 'unknown-login');
+    }
+
+    public function test_forgot_password_is_throttled_after_three_requests(): void
+    {
+        $user = $this->makeUser();
+
+        foreach (range(1, 3) as $attempt) {
+            $this->post('/password/forgot', ['login' => $user->username]);
+        }
+
+        $response = $this->post('/password/forgot', ['login' => $user->username]);
+        $response->assertSessionHasErrors('login');
+        $this->assertStringStartsWith(
+            'Demasiados intentos. Intentá nuevamente en ',
+            $response->getSession()->get('errors')->first('login'),
+        );
+    }
+
+    public function test_password_recovery_job_hashes_and_emails_codes_only_for_active_accounts(): void
+    {
+        Mail::fake();
+        $this->freezeTime();
+        $user = $this->makeUser();
+
+        (new SendPasswordRecoveryCode($user->username))->handle();
+
+        $recoveryCode = PasswordRecoveryCode::query()->where('user_id', $user->id)->firstOrFail();
+        Mail::assertSent(PasswordResetCodeMail::class, fn (PasswordResetCodeMail $mail): bool => $mail->hasTo($user->email) && Hash::check($mail->code, $recoveryCode->code_hash)
+        );
+        $this->assertEqualsWithDelta(
+            now()->addMinutes(15)->timestamp,
+            $recoveryCode->expires_at->timestamp,
+            1,
+        );
+
+        $inactiveUser = $this->makeUser(['is_active' => false]);
+        (new SendPasswordRecoveryCode($inactiveUser->username))->handle();
+        (new SendPasswordRecoveryCode('unknown-login'))->handle();
+
+        Mail::assertSentTimes(PasswordResetCodeMail::class, 1);
+        $this->assertDatabaseMissing('password_recovery_codes', ['user_id' => $inactiveUser->id]);
+    }
+
+    public function test_password_validation_enforces_rn14(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)->put('/profile/password', [
+            'current_password' => 'password123', 'password' => 'abcdefgh',
+            'password_confirmation' => 'abcdefgh',
+        ])->assertSessionHasErrors('password');
+
+        $this->actingAs($user->fresh())->put('/profile/password', [
+            'current_password' => 'password123', 'password' => 'password456',
+            'password_confirmation' => 'password456',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id, 'module' => 'auth', 'action' => 'password_changed',
+        ]);
+    }
+
+    public function test_authenticated_routes_require_login_and_forced_password_change_redirects(): void
+    {
+        foreach ([
+            '/', '/dashboard', '/agenda', '/directorio', '/expediente', '/farmacia', '/facturacion',
+            '/catalogos', '/reportes', '/permisos',
+        ] as $path) {
+            $this->get($path)->assertRedirect('/login');
+        }
+
+        $user = $this->makeUser(['must_change_password' => true]);
+        $this->actingAs($user)->get('/dashboard')->assertRedirect('/profile/password');
+        $this->actingAs($user)->get('/profile/password')->assertInertia(fn (Assert $page) => $page->component('Profile/Password')
+        );
+    }
+
+    public function test_admin_temporary_password_forces_change_and_successful_login_is_audited(): void
+    {
+        $admin = $this->makeUser(['role' => Role::Administrador]);
+        $user = $this->makeUser(['username' => 'temp-user']);
+
+        $this->actingAs($admin)->put("/usuarios/{$user->id}/password", ['password' => 'temporary123'])
+            ->assertRedirect('/usuarios');
+        $this->assertTrue($user->fresh()->must_change_password);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'temporary123'])
+            ->assertRedirect('/profile/password');
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id, 'module' => 'auth', 'action' => 'login_succeeded',
+        ]);
+    }
+
+    public function test_successful_login_shares_the_frontend_auth_user_contract(): void
+    {
+        $user = $this->makeUser(['role' => Role::Veterinario]);
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password123'])
+            ->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')
+            ->where('auth.user.id', $user->id)
+            ->where('auth.user.name', $user->name)
+            ->where('auth.user.username', $user->username)
+            ->where('auth.user.email', $user->email)
+            ->where('auth.user.role', 'veterinario')
+            ->where('auth.user.role_label', 'Médico Veterinario')
+            ->where('auth.user.must_change_password', false)
+            ->has('flash.success')
+            ->has('flash.error')
+        );
+    }
+
+    public function test_admin_pages_match_the_frontend_integration_contract(): void
+    {
+        $admin = $this->makeUser(['role' => Role::Administrador]);
+
+        $this->actingAs($admin)->get('/usuarios')->assertInertia(fn (Assert $page) => $page
+            ->component('Usuarios')
+            ->has('users.0', fn (Assert $user) => $user
+                ->has('id')->has('name')->has('username')->has('email')->has('role')
+                ->has('role_label')->has('is_active')->has('must_change_password')->has('created_at')
+            )
+            ->has('roles.0.value')->has('roles.0.label')
+        );
+
+        $this->get('/bitacora')->assertInertia(fn (Assert $page) => $page
+            ->component('Bitacora')
+            ->has('logs.data')
+            ->has('filters.user_id')->has('filters.module')->has('filters.action')
+            ->has('filters.from')->has('filters.to')->has('filters.failed_only')
+            ->has('users')->has('modules')
+        );
+    }
+
+    private function makeUser(array $attributes = []): User
+    {
+        return User::factory()->create([
+            'username' => fake()->unique()->userName(),
+            'role' => Role::Recepcionista,
+            'is_active' => true,
+            'must_change_password' => false,
+            ...$attributes,
+        ]);
+    }
+}

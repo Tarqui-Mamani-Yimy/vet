@@ -1,0 +1,6 @@
+{
+  "name": "VetCare OS - Central Clínica",
+  "description": "Sistema clínico veterinario integral para gestión de expedientes, vacunas, citas, directorio de pacientes y operaciones hospitalarias.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

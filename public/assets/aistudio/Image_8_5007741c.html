@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"inverse-on-surface":"#ecf1ff","tertiary":"#2d5951","error":"#ba1a1a","secondary":"#006b5f","surface":"#f9f9ff","surface-container-highest":"#d8e3fb","surface-container-high":"#dee8ff","secondary-fixed-dim":"#4fdbc8","background":"#f9f9ff","on-tertiary-fixed":"#00201c","surface-container-low":"#f0f3ff","tertiary-fixed":"#bdece2","surface-container":"#e7eeff","on-primary":"#ffffff","on-primary-fixed-variant":"#00504a","on-secondary-container":"#006f64","tertiary-fixed-dim":"#a2d0c6","on-background":"#111c2d","surface-variant":"#d8e3fb","primary":"#005c55","on-secondary-fixed-variant":"#005048","primary-fixed-dim":"#80d5cb","secondary-fixed":"#71f8e4","outline":"#6e7977","surface-bright":"#f9f9ff","primary-container":"#0f766e","on-primary-fixed":"#00201d","error-container":"#ffdad6","on-error-container":"#93000a","on-surface":"#111c2d","surface-tint":"#006a63","on-secondary":"#ffffff","secondary-container":"#6df5e1","outline-variant":"#bdc9c6","surface-container-lowest":"#ffffff","inverse-primary":"#80d5cb","inverse-surface":"#263143","primary-fixed":"#9cf2e8","on-secondary-fixed":"#00201c","surface-dim":"#cfdaf2","on-surface-variant":"#3e4947","on-error":"#ffffff","on-tertiary-container":"#c5f3ea","on-tertiary-fixed-variant":"#224e47","tertiary-container":"#467169","on-tertiary":"#ffffff","on-primary-container":"#a3faef"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin":"1rem","space-sm":"0.5rem","space-lg":"1.5rem","gutter":"1rem","gutter-md":"1.5rem","margin-md":"1.5rem","space-2xl":"3rem","space-xs":"0.25rem","space-md":"1rem","margin-lg":"2rem","space-2xs":"0.125rem","space-xl":"2rem"},"fontFamily":{"body-md":["Plus Jakarta Sans"],"numeric-metric":["Plus Jakarta Sans"],"label-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"label-sm":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"body-lg":["Plus Jakarta Sans"],"label-md":["Plus Jakarta Sans"],"body-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"]},"fontSize":{"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"numeric-metric":["24px",{"lineHeight":"28px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-lg":["14px",{"lineHeight":"20px","letterSpacing":"0.01em","fontWeight":"600"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"500"}],"headline-lg":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"display-lg-mobile":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"700"}],"display-lg":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-sm":["18px",{"lineHeight":"26px","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[260px] bg-surface-container-lowest z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col flex-1 overflow-y-auto"><div class="px-space-md py-space-md flex items-center justify-between"><div class="flex items-center gap-space-sm"><img alt="VetCare Central Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCd0O4wWx9DvYOSWBL-dbTq_94t2d119GK2Hinylh2b1JiprMKnw7LBdectbT5FZ9Nei87N8oP2v1T5waPK0noDkPyD7oR39aMf8x9zFB1oGCKV9JevrhMlUv5mL_IK4xKIhU2UmrBjXaoByO4Xxsq69RlW2Ow4HhQ8Ow8fyLkCIdVO6F4-FMz-uc88EK7y-jN_tNK5AB2q9Rd19uRFvp7-_rEd22rtJicJCbr8FP4LUfxWrROLmiMo"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-none font-bold">VetCare OS</span><span class="font-label-sm text-label-sm text-on-surface-variant">Central Clinica</span></div></div></div><div class="px-space-md pb-space-sm"><div class="flex items-center justify-between px-space-sm py-space-xs rounded-lg bg-surface-container-low text-on-surface"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Box Central</span></div><span class="font-label-sm text-label-sm px-space-xs py-space-2xs rounded-full bg-secondary-container text-on-secondary-container font-semibold">Activo</span></div></div><div class="px-space-md py-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline px-space-xs">Clínica Digital</span></div><nav class="flex-1 px-space-sm space-y-space-2xs" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="dashboard-metricas" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="agenda-de-citas" href="#"><span class="material-symbols-outlined text-[20px]">calendar_month</span><span class="font-label-lg text-label-lg">Agenda de Citas</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="directorio-de-pacientes" href="#"><span class="material-symbols-outlined text-[20px]">pets</span><span class="font-label-lg text-label-lg">Directorio Pacientes</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="expediente-clinico-vacunas" href="#"><span class="material-symbols-outlined text-[20px]">medical_services</span><span class="font-label-lg text-label-lg">Expediente &amp; Vacunas</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="farmacia-inventario" href="#"><span class="material-symbols-outlined text-[20px]">vaccines</span><span class="font-label-lg text-label-lg">Farmacia &amp; Stock</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all" data-path="facturacion-caja" href="#"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span class="font-label-lg text-label-lg">Facturación &amp; Caja</span></a></nav></div><div class="p-space-sm bg-surface-container-low mx-space-sm mb-space-sm rounded-xl"><div class="flex items-center gap-space-sm"><img alt="Profile" class="w-9 h-9 rounded-full object-cover shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnx37aFupY2StBOvXFf1FeZFC3GXzlnDVUM7wTpuxO3NcpHsx4Io78j-Mhd8QBfPyGJbY0f8WHuCDNnppcnIrL4tbRh2bJTgU_VVtN4NF2AGU_nC0CWXDs0NTN5pU1Uc0DFDw7ClFl4OQJbjJZAj3_tFkFn_BRy0Ny5O484gmlNVm_nLmkcAZsQijdL1EGkwgy5TAooLiUWd1mXUcNWIqt0rziOrtKLuqEkpdR91GK7JxTPDRnFG3r"/><div class="flex flex-col flex-1 min-w-0"><span class="font-label-md text-label-md text-on-surface font-semibold truncate">Dra. Sarah Jenkins</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">Directora Médica</span></div><a class="text-on-surface-variant hover:text-on-surface p-space-2xs rounded-lg hover:bg-surface-container transition-colors" data-path="configuracion-clinica" href="#"><span class="material-symbols-outlined text-[18px]">settings</span></a></div></div></aside><div class="pl-[260px]"><header class="fixed top-0 left-[260px] right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md flex-1 max-w-xl"><div class="relative w-full flex items-center"><span class="material-symbols-outlined absolute left-3 text-outline text-[20px]">search</span><input class="w-full h-11 pl-10 pr-space-md bg-surface-container-lowest rounded-full font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary shadow-[0_1px_3px_0_rgba(15,23,42,0.05)] transition-all" placeholder="Buscar paciente por chip, nombre, tutor o cita..." type="text"/></div></div><div class="flex items-center gap-space-sm"><div class="hidden md:flex items-center gap-space-xs bg-surface-container-lowest px-space-sm py-space-xs rounded-lg text-on-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-outline text-[18px]">calendar_today</span><span class="font-label-md text-label-md font-medium text-on-surface">Hoy, 24 Oct</span></div><div class="hidden lg:flex items-center gap-space-xs bg-surface-container-lowest px-space-sm py-space-xs rounded-lg text-on-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-outline text-[18px]">domain</span><span class="font-label-md text-label-md text-on-surface font-medium">Sede Norte (Quirófano)</span></div><button class="relative p-space-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-error ring-2 ring-surface"></span></button><button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span class="font-label-md text-label-md font-semibold">Nueva Cita</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary-container" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnx37aFupY2StBOvXFf1FeZFC3GXzlnDVUM7wTpuxO3NcpHsx4Io78j-Mhd8QBfPyGJbY0f8WHuCDNnppcnIrL4tbRh2bJTgU_VVtN4NF2AGU_nC0CWXDs0NTN5pU1Uc0DFDw7ClFl4OQJbjJZAj3_tFkFn_BRy0Ny5O484gmlNVm_nLmkcAZsQijdL1EGkwgy5TAooLiUWd1mXUcNWIqt0rziOrtKLuqEkpdR91GK7JxTPDRnFG3r"/></div></header><main class="w-full pt-16 bg-surface px-space-lg pb-space-2xl min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Bar / Context Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<div class="flex items-center gap-space-xs mb-space-2xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-bold">Resumen de Operaciones Clínicas</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-outline font-medium">Sincronizado en tiempo real</span>
+</div>
+<h1 class="font-display-lg text-display-lg text-on-surface">Panel Clínico General</h1>
+<p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-space-xs mt-space-2xs">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+<span>Jueves, 24 de Octubre de 2024</span>
+<span class="text-outline-variant">•</span>
+<span class="material-symbols-outlined text-[18px] text-primary">stethoscope</span>
+<span class="font-semibold text-on-surface">Turno Activo: Dra. Sarah Jenkins (Box 2)</span>
+</p>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Exportar Reporte Diario</span>
+</button>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span>Nueva Cita</span>
+</button>
+</div>
+</div>
+<!-- KPI Metrics Grid (4 items) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md mb-space-xl">
+<!-- Card 1: Citas Hoy -->
+<div class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant block">Citas Programadas</span>
+<div class="flex items-baseline gap-space-xs mt-space-2xs">
+<span class="font-display-lg text-display-lg text-on-surface font-bold">28</span>
+<span class="font-label-sm text-label-sm font-semibold text-secondary flex items-center">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +12%
+            </span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-[24px]">event_available</span>
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant mb-space-2xs">
+<span>18 completadas</span>
+<span class="font-semibold text-primary">64%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-primary" style="width: 64%;"></div>
+</div>
+</div>
+</div>
+<!-- Card 2: En Sala de Espera -->
+<div class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant block">En Sala de Espera</span>
+<div class="flex items-baseline gap-space-xs mt-space-2xs">
+<span class="font-display-lg text-display-lg text-on-surface font-bold">4</span>
+<span class="font-body-md text-body-md text-on-surface-variant">pacientes</span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-[24px]">schedule</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">T. medio espera: <strong class="text-on-surface">9 min</strong></span>
+<span class="px-space-xs py-space-2xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold flex items-center gap-space-2xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          Atención fluida
+        </span>
+</div>
+</div>
+<!-- Card 3: Hospitalizados -->
+<div class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant block">Hospitalizados</span>
+<div class="flex items-baseline gap-space-xs mt-space-2xs">
+<span class="font-display-lg text-display-lg text-on-surface font-bold">7</span>
+<span class="font-body-md text-body-md text-on-surface-variant">mascotas</span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-surface-container-high text-primary">
+<span class="material-symbols-outlined text-[24px]">vital_signs</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Box 1 al 7 ocupados</span>
+<span class="px-space-xs py-space-2xs rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-medium">
+          5 caninos • 2 felinos
+        </span>
+</div>
+</div>
+<!-- Card 4: Urgencias & Cirugías -->
+<div class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between mb-space-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant block">Urgencias &amp; Quirófano</span>
+<div class="flex items-baseline gap-space-xs mt-space-2xs">
+<span class="font-display-lg text-display-lg text-error font-bold">2</span>
+<span class="font-body-md text-body-md text-error">en curso</span>
+</div>
+</div>
+<div class="p-space-sm rounded-xl bg-error-container text-on-error-container">
+<span class="material-symbols-outlined text-[24px]">emergency</span>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">1 Traumatología + 1 Pre-quir.</span>
+<span class="px-space-xs py-space-2xs rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold animate-pulse">
+          Alerta activa
+        </span>
+</div>
+</div>
+</div>
+<!-- Main Content 2-Column Bento Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN (8 cols / 2/3) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg min-w-0">
+<!-- Box 2 Active Immediate Consultation Spotlight Card -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="absolute top-0 left-0 bottom-0 w-2 bg-primary"></div>
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md mb-space-md pl-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="px-space-sm py-space-2xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold flex items-center gap-space-2xs uppercase tracking-wide">
+<span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
+              Consulta Inmediata • Box 2
+            </div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Llegada: 10:15 AM (En espera 7 min)</span>
+</div>
+<span class="font-label-sm text-label-sm px-space-sm py-space-2xs rounded-lg bg-surface-container-low text-on-surface font-medium">
+            Turno Asignado: #042
+          </span>
+</div>
+<div class="flex flex-col md:flex-row gap-space-md items-start justify-between pl-space-xs">
+<!-- Patient Identity -->
+<div class="flex items-center gap-space-md">
+<div class="relative">
+<img class="w-20 h-20 rounded-xl object-cover shadow-sm ring-2 ring-primary-fixed" data-alt="Close up portrait photograph of a happy healthy Golden Retriever dog sitting attentively inside a modern bright veterinary examination room with soft warm morning light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAB-xw-mKENtgYSXy2jDNDYx3b2OxEQyldKJ_VJwupmWeLqiCPWzUJu_-eqqqsWuKf-m7ubYIAH3GgupIB8Wl-Cr6GJqBIs8eltBcSO7N7FR2g6-KMA7K1IgnTxqHf7VzuETtjhhd8WUTS9axMFEluhu3EDVK15YsvOUF6Ansyi5khctp13d9nvLFyfoOZf8rPi71bSi0TRMWjmu_x3YuD_u5jfZJq_fhW-F1QxZgw42nJutX7HmFYT"/>
+<span class="absolute -bottom-1 -right-1 p-1 bg-surface-container-lowest rounded-full shadow text-primary">
+<span class="material-symbols-outlined text-[16px]">pets</span>
+</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs flex-wrap">
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold">Max</h2>
+<span class="px-space-xs py-space-2xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">Canino • Golden Retriever</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">
+                Tutor: <span class="font-semibold text-on-surface">Carlos Mendoza</span> (ID: #CL-8849) • Tel: +34 612 889 004
+              </p>
+<div class="flex items-center gap-space-md mt-space-xs">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[16px] text-primary">scale</span> Peso: <strong class="text-on-surface">29.4 kg</strong>
+</span>
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[16px] text-primary">cake</span> Edad: <strong class="text-on-surface">3 años (Jun 2021)</strong>
+</span>
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-space-2xs">
+<span class="material-symbols-outlined text-[16px] text-primary">pin</span> Chip: <strong class="text-on-surface">981098102391209</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Reason & Clinical Tag -->
+<div class="w-full md:w-64 bg-surface-container-low p-space-sm rounded-xl">
+<span class="font-label-sm text-label-sm uppercase font-semibold text-outline block mb-space-2xs">Motivo de Consulta</span>
+<p class="font-body-sm text-body-sm text-on-surface font-semibold">Revisión periódica anual y refuerzo séxtuple DHPP.</p>
+<span class="font-label-sm text-label-sm text-secondary block mt-space-2xs">Historial: Alergia leve a pulgas (2023)</span>
+</div>
+</div>
+<!-- CTA Action Bar -->
+<div class="flex flex-wrap items-center gap-space-sm mt-space-lg pt-space-md pl-space-xs bg-surface-container-lowest">
+<button class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-xl bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-all shadow-md">
+<span class="material-symbols-outlined text-[20px]">medical_services</span>
+<span>Iniciar Consulta Médica</span>
+</button>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">folder_shared</span>
+<span>Ver Ficha Completa</span>
+</button>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">prescriptions</span>
+<span>Abrir Receta Rápida</span>
+</button>
+<button class="ml-auto p-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" title="Transferir Box">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+</button>
+</div>
+</div>
+<!-- Schedule Table Section -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold">Flujo de Pacientes de Hoy</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Lista unificada de citas, ingresos ambulatorios y visitas de seguimiento</p>
+</div>
+<div class="flex items-center gap-space-xs">
+<div class="flex items-center bg-surface-container-low px-space-sm py-space-xs rounded-xl">
+<span class="material-symbols-outlined text-outline text-[18px] mr-1">filter_list</span>
+<select class="bg-transparent font-label-sm text-label-sm text-on-surface focus:outline-none cursor-pointer">
+<option>Todos los estados</option>
+<option>En Espera</option>
+<option>En Consulta</option>
+<option>Completado</option>
+<option>Cancelado</option>
+</select>
+</div>
+<button class="p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container" title="Actualizar lista">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<!-- Responsive Table Container -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-space-sm px-space-sm rounded-l-lg">Hora</th>
+<th class="py-space-sm px-space-sm">Mascota &amp; Raza</th>
+<th class="py-space-sm px-space-sm">Tutor &amp; Contacto</th>
+<th class="py-space-sm px-space-sm">Motivo Consulta</th>
+<th class="py-space-sm px-space-sm">Veterinario</th>
+<th class="py-space-sm px-space-sm">Estado</th>
+<th class="py-space-sm px-space-sm text-right rounded-r-lg">Acciones</th>
+</tr>
+</thead>
+<tbody class="space-y-space-2xs">
+<!-- Row 1: Max (En Consulta) -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-space-md px-space-sm font-semibold text-primary">10:30 AM</td>
+<td class="py-space-md px-space-sm">
+<div class="flex items-center gap-space-xs">
+<img class="w-8 h-8 rounded-lg object-cover" data-alt="Portrait photography of a clean adult Golden Retriever dog looking into camera" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4AxWFV1B0b6wK6Q4K8gvoZ3ywydZiwLzpU5X016xEo-RePK2pruJEzY1FvuG4Z2hKTP1eB09t7kA-6pm66dkE0ZlFKGmSbXaWKFh7k7ulqSjmYYWnLEqIcstJwZjP7ObN-ma_SofHCpu6RkMDWuFUv4Cd_zfbflHLAe9sKeUahYZi_FPHrLUi_W_g0FkH0Ruj2cf8p6Tx2COAS8TAg7koqAg_HMD_2_avfexzjtibQBhBGbpfnQRn"/>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Max</span>
+<span class="text-label-sm font-label-sm text-outline">Canino • G. Retriever</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface block">Carlos Mendoza</span>
+<span class="text-label-sm text-outline">+34 612 889 004</span>
+</td>
+<td class="py-space-md px-space-sm max-w-[180px]">
+<span class="truncate block text-on-surface" title="Revisión anual y refuerzo séxtuple">Revisión anual y refuerzo séxtuple</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface">Dra. Jenkins</span>
+<span class="text-label-sm text-outline block">Box 2</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="inline-flex items-center gap-1 px-space-xs py-space-2xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> En Consulta
+                  </span>
+</td>
+<td class="py-space-md px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Ver Expediente">
+<span class="material-symbols-outlined text-[18px]">clinical_notes</span>
+</button>
+<button class="p-1 rounded text-outline hover:bg-surface-container" title="Opciones">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Luna (En Espera) -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-space-md px-space-sm font-semibold text-on-surface">11:00 AM</td>
+<td class="py-space-md px-space-sm">
+<div class="flex items-center gap-space-xs">
+<img class="w-8 h-8 rounded-lg object-cover" data-alt="Portrait photo of a domestic short hair gray cat with yellow eyes in natural ambient studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzvGrufNWqTnNrqr1x3Nts51tyT0b2h0Wua-AKyhqUcuLG9LRJeUX14zCm5caNLWoFzHEFimovdicroxkPFJqL5LD0AOa9llsEer_R3cRpov3GUhEDo19VmzGetUmy1Aoea7-fXPkwD-UkRfXIf5c8_iXWfjZdryW1BMx3_SoM6Nx3cJGWHHeBXBQNzcc5JaVialb0MxtYYTM4etqCf8pzwb8zz-DvlRYGfM30MGMOnRyKJanzBq4F"/>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Luna</span>
+<span class="text-label-sm font-label-sm text-outline">Felino • Europeo Común</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface block">Elena Rovira</span>
+<span class="text-label-sm text-outline">+34 655 421 990</span>
+</td>
+<td class="py-space-md px-space-sm max-w-[180px]">
+<span class="truncate block text-on-surface" title="Control otitis externa derecha">Control otitis externa derecha</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface">Dr. Silva</span>
+<span class="text-label-sm text-outline block">Box 1</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="inline-flex items-center gap-1 px-space-xs py-space-2xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[12px]">timer</span> En Espera
+                  </span>
+</td>
+<td class="py-space-md px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Llamar a Consulta">
+<span class="material-symbols-outlined text-[18px]">door_front</span>
+</button>
+<button class="p-1 rounded text-outline hover:bg-surface-container" title="Opciones">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Rocky (Completado) -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-space-md px-space-sm text-outline">09:45 AM</td>
+<td class="py-space-md px-space-sm">
+<div class="flex items-center gap-space-xs">
+<img class="w-8 h-8 rounded-lg object-cover" data-alt="Close up photography of a French Bulldog fawn colored smiling happily in clinical pet clinic setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKqqK_HFmi8QZXZGWqlzXvFt1lMrFeOHI3Nge0S2NK1salNjeErNXTJZVWvIVMQ5T3TGFvMhVAPeCvfFYD4cqNyIDvqe4qiAdkGVhD19hIYu4hOk2ggR0uiGt-IjXIR5lbSw-1koUhKOSoCdsAqC_iu7yloVoA9IRDFK0QIXnZVQnJAz6BU8q6BCeqWxev6PN3hMXInmnn7bJ9BrUGeM-8-Z1Nvlxwvy8he40cj4oqp0bp9Bu---V0"/>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Rocky</span>
+<span class="text-label-sm font-label-sm text-outline">Canino • Bulldog Francés</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface block">Marcos Valls</span>
+<span class="text-label-sm text-outline">+34 689 312 005</span>
+</td>
+<td class="py-space-md px-space-sm max-w-[180px]">
+<span class="truncate block text-on-surface" title="Ecocardiograma control trimestral">Ecocardiograma control</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface">Dra. Jenkins</span>
+<span class="text-label-sm text-outline block">Box 2</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="inline-flex items-center gap-1 px-space-xs py-space-2xs rounded-full bg-surface-container-low text-on-secondary-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span> Completado
+                  </span>
+</td>
+<td class="py-space-md px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Factura Generada">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</button>
+<button class="p-1 rounded text-outline hover:bg-surface-container" title="Opciones">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Thor (En Espera) -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-space-md px-space-sm font-semibold text-on-surface">11:30 AM</td>
+<td class="py-space-md px-space-sm">
+<div class="flex items-center gap-space-xs">
+<img class="w-8 h-8 rounded-lg object-cover" data-alt="Portrait photography of a Siberian Husky with striking icy blue eyes sitting alertly on veterinary white floor" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGIpY7FOv1NPj6x71aisvCl5G3y8FJyMA8Urxe5bAUYj1sYXX2NUxXwNjrgV-2WNl5t7UjL7FlrYsOVNF2wd5v3oHVPkumT8oDqi-RmqT19pLLG6X2EZLiP0Vu53KwwXSKgMpFFojEsXKapy_vkyfFchWVDpox_9zW9oErZRlpiftWTZO3bL10Vi4s0dskBKXOPft2zs2BcBU5YR9YOUwIDZhLcVt-44WjU46X0n4pMgoxf8RD_sVo"/>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Thor</span>
+<span class="text-label-sm font-label-sm text-outline">Canino • Husky Siberiano</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface block">Laura Beltrán</span>
+<span class="text-label-sm text-outline">+34 601 773 219</span>
+</td>
+<td class="py-space-md px-space-sm max-w-[180px]">
+<span class="truncate block text-on-surface" title="Cojera súbita miembro posterior derecho">Cojera súbita post. der.</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface">Dr. Silva</span>
+<span class="text-label-sm text-outline block">Box Traumatología</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="inline-flex items-center gap-1 px-space-xs py-space-2xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[12px]">timer</span> En Espera
+                  </span>
+</td>
+<td class="py-space-md px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Ver Placas RX">
+<span class="material-symbols-outlined text-[18px]">radiology</span>
+</button>
+<button class="p-1 rounded text-outline hover:bg-surface-container" title="Opciones">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Misi (Cancelado) -->
+<tr class="hover:bg-surface-container-low transition-colors group opacity-85">
+<td class="py-space-md px-space-sm text-outline line-through">12:00 PM</td>
+<td class="py-space-md px-space-sm">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[18px]">pets</span>
+</div>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Misi</span>
+<span class="text-label-sm font-label-sm text-outline">Felino • Siames</span>
+</div>
+</div>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface block">Javier Gómez</span>
+<span class="text-label-sm text-outline">+34 633 118 724</span>
+</td>
+<td class="py-space-md px-space-sm max-w-[180px]">
+<span class="truncate block text-outline" title="Desparasitación interna &amp; Microchip">Desparasitación + Chip</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="font-medium text-on-surface-variant">Dra. Jenkins</span>
+<span class="text-label-sm text-outline block">Box 2</span>
+</td>
+<td class="py-space-md px-space-sm">
+<span class="inline-flex items-center gap-1 px-space-xs py-space-2xs rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[12px]">cancel</span> Cancelado
+                  </span>
+</td>
+<td class="py-space-md px-space-sm text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-primary hover:bg-surface-container" title="Reagendar Cita">
+<span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+</button>
+<button class="p-1 rounded text-outline hover:bg-surface-container" title="Opciones">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination / Status Footer -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-sm mt-space-md pt-space-sm text-label-sm font-label-sm text-on-surface-variant">
+<span>Mostrando 5 de 28 citas programadas</span>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-space-2xs rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-semibold">Anterior</button>
+<span class="px-space-xs">1 de 6</span>
+<button class="px-space-sm py-space-2xs rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-semibold">Siguiente</button>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN (4 cols / 1/3) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg min-w-0">
+<!-- Critical Alerts & Pharmacy Stock -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[22px]">notification_important</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Alertas &amp; Farmacia</h3>
+</div>
+<span class="px-space-xs py-space-2xs rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">2 Urgentes</span>
+</div>
+<div class="space-y-space-sm">
+<!-- Item 1: Stock Alert -->
+<div class="p-space-sm rounded-xl bg-error-container text-on-error-container">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-error mt-0.5">vaccines</span>
+<div>
+<h4 class="font-label-md text-label-md font-bold">Stock Crítico: Vacuna Felina Triple</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">Quedan únicamente <strong class="text-error">3 dosis</strong> en el refrigerador Box Farmacia B.</p>
+</div>
+</div>
+</div>
+<div class="mt-space-sm flex justify-end">
+<button class="px-space-sm py-space-2xs bg-primary text-on-primary rounded-lg font-label-sm text-label-sm font-semibold hover:bg-primary-container transition-colors shadow-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">local_shipping</span>
+<span>Repedir Pedido Urgente</span>
+</button>
+</div>
+</div>
+<!-- Item 2: Lab Results Ready -->
+<div class="p-space-sm rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary mt-0.5">chips</span>
+<div>
+<h4 class="font-label-md text-label-md font-bold">Resultado de Laboratorio Listo</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">Analítica sanguínea y bioquímica de <strong>Bruno (Boxer)</strong> remitida por LabCenter.</p>
+<div class="mt-space-xs flex items-center gap-space-xs">
+<button class="px-space-xs py-space-2xs rounded bg-surface-container-high hover:bg-surface-container text-primary font-label-sm text-label-sm font-semibold inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">visibility</span> Ver Informe PDF
+                  </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Facility & Operating Rooms Status Widget -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">meeting_room</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Ocupación de Boxes</h3>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">3/4 en uso</span>
+</div>
+<div class="space-y-space-xs">
+<!-- Box 1 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Box 1 (Consultas)</span>
+<span class="text-label-sm text-on-surface-variant">Dr. Silva • Cita general</span>
+</div>
+</div>
+<span class="px-space-xs py-space-2xs rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold">
+              Ocupado
+            </span>
+</div>
+<!-- Box 2 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-secondary-container">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-secondary-container block">Box 2 (Atención Actual)</span>
+<span class="text-label-sm text-on-secondary-container">Dra. Jenkins • Max (Golden)</span>
+</div>
+</div>
+<span class="px-space-xs py-space-2xs rounded-full bg-surface-container-lowest text-on-secondary-container font-label-sm text-label-sm font-bold shadow-sm">
+              En Atención
+            </span>
+</div>
+<!-- Box 3 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Box 3 (Especialidades)</span>
+<span class="text-label-sm text-on-surface-variant">Higienizado &amp; Libre</span>
+</div>
+</div>
+<span class="px-space-xs py-space-2xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+              Disponible
+            </span>
+</div>
+<!-- Operating Room A -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-error animate-ping"></span>
+<div>
+<span class="font-label-md text-label-md font-bold text-on-surface block">Quirófano A</span>
+<span class="text-label-sm text-on-surface-variant">Cirugía traumatológica en curso</span>
+</div>
+</div>
+<span class="px-space-xs py-space-2xs rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">
+              Hasta 12:30 PM
+            </span>
+</div>
+</div>
+</div>
+<!-- Interactive Mini Calendar Widget -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Octubre 2024</h3>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Days of Week Header -->
+<div class="grid grid-cols-7 gap-1 text-center font-label-sm text-label-sm text-outline font-semibold mb-space-xs">
+<span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+</div>
+<!-- Calendar Days Matrix -->
+<div class="grid grid-cols-7 gap-1 text-center font-body-sm text-body-sm">
+<!-- Prev month days -->
+<span class="p-1 text-outline-variant text-label-sm">29</span>
+<span class="p-1 text-outline-variant text-label-sm">30</span>
+<!-- Current Month -->
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">1</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">2</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            3<span class="w-1 h-1 rounded-full bg-primary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">4</span>
+<span class="p-1 text-outline font-medium rounded-lg">5</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">6</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">7</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            8<span class="w-1 h-1 rounded-full bg-secondary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">9</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">10</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">11</span>
+<span class="p-1 text-outline font-medium rounded-lg">12</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">13</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            14<span class="w-1 h-1 rounded-full bg-primary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">15</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">16</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            17<span class="w-1 h-1 rounded-full bg-error absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">18</span>
+<span class="p-1 text-outline font-medium rounded-lg">19</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">20</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">21</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            22<span class="w-1 h-1 rounded-full bg-primary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">23</span>
+<!-- Selected Today (24) -->
+<div class="p-1 bg-primary text-on-primary font-bold rounded-lg relative shadow-sm cursor-pointer">
+            24
+            <span class="w-1 h-1 rounded-full bg-secondary-fixed absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</div>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            25<span class="w-1 h-1 rounded-full bg-primary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-outline font-medium rounded-lg">26</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">27</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg relative">
+            28<span class="w-1 h-1 rounded-full bg-primary absolute bottom-1 left-1/2 -translate-x-1/2"></span>
+</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">29</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">30</span>
+<span class="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg">31</span>
+<span class="p-1 text-outline-variant text-label-sm">1</span>
+<span class="p-1 text-outline-variant text-label-sm">2</span>
+</div>
+<div class="flex items-center justify-between mt-space-md pt-space-xs text-label-sm font-label-sm text-outline">
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Citas regulares</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>Cirugías</span>
+</div>
+<a class="text-primary font-semibold hover:underline" href="#">Ver mes</a>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

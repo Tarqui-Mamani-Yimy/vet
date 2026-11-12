@@ -1,0 +1,81 @@
+<?php
+
+use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Auth\AuthenticationController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\ClinicalHistoryController;
+use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\PetController;
+use App\Http\Controllers\Profile\PasswordController;
+use App\Http\Controllers\QueueController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticationController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticationController::class, 'store'])->middleware('throttle:login')->name('login.store');
+    Route::get('/password/forgot', [PasswordRecoveryController::class, 'create'])->name('password.forgot');
+    Route::post('/password/forgot', [PasswordRecoveryController::class, 'sendCode'])->middleware('throttle:password-forgot')->name('password.forgot.send');
+    Route::get('/password/reset', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
+    Route::post('/password/reset', [PasswordRecoveryController::class, 'reset'])->middleware('throttle:password-reset')->name('password.reset.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthenticationController::class, 'destroy'])->name('logout');
+    Route::middleware('password.change')->group(function () {
+        Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
+        Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
+        Route::get('/buscar', SearchController::class)->name('search');
+        Route::get('/directorio', [OwnerController::class, 'index'])->name('directorio');
+        Route::get('/propietarios/{owner}', [OwnerController::class, 'show'])->name('owners.show');
+        Route::get('/agenda', [AppointmentController::class, 'index'])->name('agenda');
+        Route::get('/citas/horarios-disponibles', [AppointmentController::class, 'availableSlots'])->name('appointments.available-slots');
+        Route::get('/cola', [QueueController::class, 'index'])->name('queue');
+        Route::middleware('role:administrador,recepcionista')->group(function () {
+            Route::post('/propietarios', [OwnerController::class, 'store'])->name('owners.store');
+            Route::put('/propietarios/{owner}', [OwnerController::class, 'update'])->name('owners.update');
+            Route::post('/propietarios/{owner}/mascotas', [PetController::class, 'store'])->name('pets.store');
+            Route::put('/mascotas/{pet}', [PetController::class, 'update'])->name('pets.update');
+            Route::post('/mascotas/{pet}/transferir', [PetController::class, 'transfer'])->name('pets.transfer');
+            Route::post('/citas', [AppointmentController::class, 'store'])->name('appointments.store');
+            Route::put('/citas/{appointment}', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+            Route::post('/citas/{appointment}/cancelar', [AppointmentController::class, 'cancel'])->name('appointments.cancel');
+            Route::post('/citas/{appointment}/llegada', [AppointmentController::class, 'arrival'])->name('appointments.arrival');
+            Route::post('/atencion-sin-cita', [AppointmentController::class, 'walkIn'])->name('appointments.walk-in');
+        });
+        Route::post('/mascotas/{pet}/estado', [PetController::class, 'updateStatus'])->name('pets.status');
+        Route::get('/farmacia', fn () => Inertia::render('Farmacia'))->name('farmacia');
+        Route::get('/facturacion', fn () => Inertia::render('Facturacion'))->name('facturacion');
+        Route::get('/catalogos', fn () => Inertia::render('Catalogos'))->name('catalogos');
+        Route::get('/reportes', fn () => Inertia::render('Reportes'))->name('reportes');
+        Route::get('/permisos', fn () => Inertia::render('Permisos'))->name('permisos');
+        Route::get('/profile/password', [PasswordController::class, 'edit'])->name('profile.password.edit');
+        Route::put('/profile/password', [PasswordController::class, 'update'])->name('profile.password.update');
+
+        Route::middleware('role:veterinario')->group(function () {
+            Route::get('/expediente', [ClinicalHistoryController::class, 'index'])->name('expediente');
+            Route::get('/mascotas/{pet}/historia', [ClinicalHistoryController::class, 'show'])->name('clinical.show');
+            Route::post('/mascotas/{pet}/consultas', [ClinicalHistoryController::class, 'store'])->name('consultations.store');
+            Route::put('/consultas/{consultation}', [ClinicalHistoryController::class, 'update'])->name('consultations.update');
+            Route::post('/consultas/{consultation}/cerrar', [ClinicalHistoryController::class, 'close'])->name('consultations.close');
+            Route::post('/consultas/{consultation}/notas', [ClinicalHistoryController::class, 'storeNote'])->name('consultations.notes.store');
+            Route::post('/mascotas/{pet}/antecedentes', [ClinicalHistoryController::class, 'storeBackground'])->name('background.store');
+            Route::post('/consultas/{consultation}/adjuntos', [ClinicalHistoryController::class, 'storeAttachment'])->name('attachments.store');
+            Route::get('/adjuntos/{attachment}', [ClinicalHistoryController::class, 'showAttachment'])->name('attachments.show');
+            Route::post('/adjuntos/{attachment}/anular', [ClinicalHistoryController::class, 'voidAttachment'])->name('attachments.void');
+            Route::get('/mascotas/{pet}/peso', [ClinicalHistoryController::class, 'weightHistory'])->name('clinical.weight');
+        });
+
+        Route::middleware('role:administrador')->group(function () {
+            Route::get('/usuarios', [UserController::class, 'index'])->name('usuarios');
+            Route::post('/usuarios', [UserController::class, 'store'])->name('usuarios.store');
+            Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('usuarios.update');
+            Route::patch('/usuarios/{user}/status', [UserController::class, 'updateStatus'])->name('usuarios.status');
+            Route::put('/usuarios/{user}/password', [UserController::class, 'resetPassword'])->name('usuarios.password');
+            Route::get('/bitacora', [AuditLogController::class, 'index'])->name('bitacora');
+        });
+    });
+});

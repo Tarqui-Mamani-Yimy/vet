@@ -1,0 +1,355 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\AppointmentStatus;
+use App\Enums\BackgroundType;
+use App\Enums\ConsultationStatus;
+use App\Enums\DiagnosisType;
+use App\Enums\NoteType;
+use App\Enums\StudyType;
+use App\Http\Requests\StoreAttachmentRequest;
+use App\Http\Requests\StoreBackgroundEntryRequest;
+use App\Http\Requests\StoreConsultationNoteRequest;
+use App\Http\Requests\StoreConsultationRequest;
+use App\Http\Requests\UpdateConsultationRequest;
+use App\Http\Requests\VoidAttachmentRequest;
+use App\Models\Attachment;
+use App\Models\BackgroundEntry;
+use App\Models\Consultation;
+use App\Models\ConsultationNote;
+use App\Models\Pet;
+use App\Services\AuditLogger;
+use App\Support\OwnerPetData;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ClinicalHistoryController extends Controller
+{
+    public function index(): Response
+    {
+        $recentPets = Pet::query()
+            ->whereHas('consultations')
+            ->with('owner')
+            ->withMax('consultations', 'created_at')
+            ->orderByDesc('consultations_max_created_at')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (Pet $pet): array => [
+                'id' => $pet->id,
+                'name' => $pet->name,
+                'species_label' => $pet->species->label(),
+                'owner' => ['id' => $pet->owner->id, 'full_name' => $pet->owner->full_name],
+                'last_consultation_at' => $pet->consultations_max_created_at,
+            ])->all();
+
+        return Inertia::render('Expediente/Index', ['recentPets' => $recentPets]);
+    }
+
+    public function show(Request $request, Pet $pet): Response
+    {
+        $appointmentId = filter_var($request->query('appointment_id'), FILTER_VALIDATE_INT);
+        $pet->load('owner');
+        $pet->owner->loadCount('pets');
+        $background = $pet->backgroundEntries()->with('vet')->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->map(fn (BackgroundEntry $entry): array => $this->backgroundData($entry))->all();
+        $consultations = $pet->consultations()->with([
+            'vet',
+            'notes' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
+            'attachments' => fn ($query) => $query->with('vet')->whereNull('voided_at')->orderBy('created_at')->orderBy('id'),
+        ])->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->map(fn (Consultation $consultation): array => $this->consultationData($consultation))->all();
+        $appointment = $appointmentId === false || $appointmentId === null
+            ? null
+            : $pet->appointments()->whereKey($appointmentId)->first();
+
+        return Inertia::render('Expediente/Show', [
+            'pet' => OwnerPetData::petData($pet, includeCurrentWeight: true),
+            'owner' => OwnerPetData::ownerData($pet->owner),
+            'background' => $background,
+            'consultations' => $consultations,
+            'appointment' => $appointment === null ? null : ['id' => $appointment->id, 'reason' => $appointment->reason],
+            'diagnosisTypes' => $this->options(DiagnosisType::cases()),
+            'noteTypes' => $this->options(NoteType::cases()),
+            'backgroundTypes' => $this->options(BackgroundType::cases()),
+            'studyTypes' => $this->options(StudyType::cases()),
+        ]);
+    }
+
+    public function store(StoreConsultationRequest $request, Pet $pet, AuditLogger $auditLogger): RedirectResponse
+    {
+        $data = $request->validated();
+        $consultation = DB::transaction(function () use ($data, $pet, $request, $auditLogger): Consultation {
+            $consultation = $pet->consultations()->create([
+                ...$data,
+                'vet_id' => $request->user()->id,
+                'status' => ConsultationStatus::Abierta,
+            ]);
+            $pet->update(['current_weight' => $consultation->weight]);
+            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_created', 'Registró una consulta clínica.',
+                newValues: ['consultation_id' => $consultation->id, 'pet_id' => $pet->id, 'weight' => $consultation->weight]);
+
+            return $consultation;
+        });
+
+        return to_route('clinical.show', $pet)->with('success', 'Consulta registrada correctamente.');
+    }
+
+    public function update(UpdateConsultationRequest $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse
+    {
+        abort_if(
+            $consultation->status === ConsultationStatus::Cerrada,
+            403,
+            'La consulta está cerrada y no puede modificarse. Registre una nota aclaratoria.',
+        );
+        Gate::authorize('update', $consultation);
+        $oldValues = $consultation->only(['reason', 'anamnesis', 'weight', 'temperature', 'heart_rate', 'respiratory_rate', 'physical_exam', 'diagnosis', 'diagnosis_type']);
+        $data = $request->validated();
+
+        DB::transaction(function () use ($consultation, $data, $oldValues, $request, $auditLogger): void {
+            $consultation->update($data);
+            $this->syncCurrentWeight($consultation->pet);
+            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_updated', 'Actualizó una consulta clínica.',
+                $oldValues, $consultation->fresh()->only(array_keys($oldValues)));
+        });
+
+        return to_route('clinical.show', $consultation->pet_id)->with('success', 'Consulta actualizada correctamente.');
+    }
+
+    public function close(Request $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse
+    {
+        Gate::authorize('close', $consultation);
+        if (blank($consultation->diagnosis)) {
+            throw ValidationException::withMessages([
+                'diagnosis' => 'Registre el diagnóstico antes de cerrar la consulta.',
+            ]);
+        }
+
+        DB::transaction(function () use ($consultation, $request, $auditLogger): void {
+            $consultation->update(['status' => ConsultationStatus::Cerrada, 'closed_at' => now()]);
+            if ($consultation->appointment_id !== null) {
+                $appointment = $consultation->appointment;
+                if ($appointment?->status === AppointmentStatus::EnEspera
+                    && $appointment->pet_id === $consultation->pet_id) {
+                    $appointment->update(['status' => AppointmentStatus::Atendida]);
+                }
+            }
+            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_closed', 'Cerró una consulta clínica.',
+                ['status' => ConsultationStatus::Abierta->value],
+                ['status' => ConsultationStatus::Cerrada->value, 'closed_at' => $consultation->closed_at?->toISOString()]);
+        });
+
+        return to_route('clinical.show', $consultation->pet_id)->with('success', 'Consulta cerrada correctamente.');
+    }
+
+    public function storeNote(StoreConsultationNoteRequest $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse
+    {
+        $data = $request->validated();
+        $note = DB::transaction(function () use ($consultation, $data, $request, $auditLogger): ConsultationNote {
+            $type = $consultation->status === ConsultationStatus::Cerrada ? NoteType::Aclaratoria : $data['type'];
+            $note = $consultation->notes()->create([
+                'type' => $type,
+                'body' => $data['body'],
+                'vet_id' => $request->user()->id,
+            ]);
+            $auditLogger->log($request->user(), 'historia_clinica', 'note_created', 'Registró una nota clínica.',
+                newValues: ['consultation_id' => $consultation->id, 'note_id' => $note->id, 'type' => $type->value]);
+
+            return $note;
+        });
+
+        return to_route('clinical.show', $consultation->pet_id)->with('success', 'Nota registrada correctamente.');
+    }
+
+    public function storeBackground(StoreBackgroundEntryRequest $request, Pet $pet, AuditLogger $auditLogger): RedirectResponse
+    {
+        $data = $request->validated();
+        $entry = DB::transaction(function () use ($pet, $data, $request, $auditLogger): BackgroundEntry {
+            $entry = $pet->backgroundEntries()->create([...$data, 'vet_id' => $request->user()->id]);
+            $auditLogger->log($request->user(), 'historia_clinica', 'background_created', 'Registró un antecedente clínico.',
+                newValues: ['pet_id' => $pet->id, 'background_entry_id' => $entry->id, 'type' => $entry->type->value]);
+
+            return $entry;
+        });
+
+        return to_route('clinical.show', $pet)->with('success', 'Antecedente registrado correctamente.');
+    }
+
+    public function storeAttachment(StoreAttachmentRequest $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse
+    {
+        $file = $request->file('file');
+        $path = $file->storeAs('attachments/'.$consultation->pet_id, Str::uuid().'.'.$file->extension(), 'local');
+        if (! is_string($path)) {
+            throw new RuntimeException('Unable to store clinical attachment.');
+        }
+        $data = $request->validated();
+
+        try {
+            DB::transaction(function () use ($consultation, $file, $path, $data, $request, $auditLogger): void {
+                $attachment = $consultation->attachments()->create([
+                    'vet_id' => $request->user()->id,
+                    'study_type' => $data['study_type'],
+                    'original_name' => $file->getClientOriginalName(),
+                    'path' => $path,
+                    'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
+                    'size' => $file->getSize(),
+                ]);
+                $auditLogger->log($request->user(), 'historia_clinica', 'attachment_uploaded', 'Adjuntó un estudio a la consulta.',
+                    newValues: ['consultation_id' => $consultation->id, 'attachment_id' => $attachment->id, 'study_type' => $attachment->study_type->value]);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        return to_route('clinical.show', $consultation->pet_id)->with('success', 'Adjunto cargado correctamente.');
+    }
+
+    public function showAttachment(Attachment $attachment): StreamedResponse
+    {
+        abort_if($attachment->voided_at !== null, 404);
+        abort_unless(Storage::disk('local')->exists($attachment->path), 404);
+        Gate::authorize('view', $attachment->consultation);
+
+        return Storage::disk('local')->response($attachment->path, $attachment->original_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function voidAttachment(VoidAttachmentRequest $request, Attachment $attachment, AuditLogger $auditLogger): RedirectResponse
+    {
+        abort_if($attachment->voided_at !== null, 404);
+        DB::transaction(function () use ($attachment, $request, $auditLogger): void {
+            $attachment->update(['voided_at' => now(), 'void_reason' => $request->validated('reason')]);
+            $auditLogger->log($request->user(), 'historia_clinica', 'attachment_voided', 'Anuló un adjunto clínico.',
+                ['voided_at' => null], ['attachment_id' => $attachment->id, 'void_reason' => $attachment->void_reason]);
+        });
+
+        return to_route('clinical.show', $attachment->consultation->pet_id)->with('success', 'Adjunto anulado correctamente.');
+    }
+
+    public function weightHistory(Request $request, Pet $pet): JsonResponse
+    {
+        $filters = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+        $consultations = $pet->consultations()
+            ->whereNotNull('weight')
+            ->when(isset($filters['from']), fn ($query) => $query->whereDate('created_at', '>=', $filters['from']))
+            ->when(isset($filters['to']), fn ($query) => $query->whereDate('created_at', '<=', $filters['to']))
+            ->orderBy('created_at')->orderBy('id')->get(['id', 'weight', 'created_at']);
+        $previousWeight = null;
+        $points = $consultations->map(function (Consultation $consultation) use (&$previousWeight): array {
+            $weight = (float) $consultation->weight;
+            $variation = $previousWeight === null ? null : round($weight - $previousWeight, 2);
+            $previousWeight = $weight;
+
+            return [
+                'date' => $consultation->created_at->toDateString(),
+                'weight' => $weight,
+                'variation' => $variation,
+            ];
+        })->all();
+
+        return response()->json([
+            'points' => $points,
+            'message' => count($points) < 2 ? 'No hay datos suficientes para mostrar la evolución' : null,
+        ]);
+    }
+
+    /** @param  array<int, \BackedEnum>  $cases
+     * @return list<array{value: string, label: string}>
+     */
+    private function options(array $cases): array
+    {
+        return array_map(fn (\BackedEnum $case): array => [
+            'value' => $case->value,
+            'label' => $case->label(),
+        ], $cases);
+    }
+
+    /** @return array<string, mixed> */
+    private function consultationData(Consultation $consultation): array
+    {
+        return [
+            'id' => $consultation->id,
+            'pet_id' => $consultation->pet_id,
+            'appointment_id' => $consultation->appointment_id,
+            'vet' => ['id' => $consultation->vet->id, 'name' => $consultation->vet->name],
+            'status' => $consultation->status->value,
+            'status_label' => $consultation->status->label(),
+            'reason' => $consultation->reason,
+            'anamnesis' => $consultation->anamnesis,
+            'weight' => (float) $consultation->weight,
+            'temperature' => (float) $consultation->temperature,
+            'heart_rate' => $consultation->heart_rate,
+            'respiratory_rate' => $consultation->respiratory_rate,
+            'physical_exam' => $consultation->physical_exam,
+            'diagnosis' => $consultation->diagnosis,
+            'diagnosis_type' => $consultation->diagnosis_type?->value,
+            'diagnosis_type_label' => $consultation->diagnosis_type?->label(),
+            'created_at' => $consultation->created_at?->toISOString(),
+            'closed_at' => $consultation->closed_at?->toISOString(),
+            'can_edit' => Gate::allows('update', $consultation),
+            'notes' => $consultation->notes->map(fn (ConsultationNote $note): array => [
+                'id' => $note->id,
+                'type' => $note->type->value,
+                'type_label' => $note->type->label(),
+                'body' => $note->body,
+                'vet' => ['id' => $note->vet->id, 'name' => $note->vet->name],
+                'created_at' => $note->created_at?->toISOString(),
+            ])->all(),
+            'attachments' => $consultation->attachments->map(fn (Attachment $attachment): array => $this->attachmentData($attachment))->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function backgroundData(BackgroundEntry $entry): array
+    {
+        return [
+            'id' => $entry->id,
+            'type' => $entry->type->value,
+            'type_label' => $entry->type->label(),
+            'description' => $entry->description,
+            'vet' => ['id' => $entry->vet->id, 'name' => $entry->vet->name],
+            'created_at' => $entry->created_at?->toISOString(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function attachmentData(Attachment $attachment): array
+    {
+        return [
+            'id' => $attachment->id,
+            'consultation_id' => $attachment->consultation_id,
+            'study_type' => $attachment->study_type->value,
+            'study_type_label' => $attachment->study_type->label(),
+            'original_name' => $attachment->original_name,
+            'mime_type' => $attachment->mime_type,
+            'size' => $attachment->size,
+            'vet' => ['id' => $attachment->vet->id, 'name' => $attachment->vet->name],
+            'created_at' => $attachment->created_at?->toISOString(),
+            'url' => route('attachments.show', $attachment),
+        ];
+    }
+
+    private function syncCurrentWeight(Pet $pet): void
+    {
+        $latest = $pet->consultations()->orderByDesc('created_at')->orderByDesc('id')->first();
+        if ($latest !== null) {
+            $pet->update(['current_weight' => $latest->weight]);
+        }
+    }
+}
