@@ -1979,7 +1979,8 @@ function PrescribeTreatmentModal({
       dose_volume: data.dose_volume ? Number(data.dose_volume) : null,
       duration_days: Number(data.duration_days),
       allergy_confirmed: hasAllergyWarning ? Boolean(data.allergy_confirmed) : undefined,
-    })).post(`/consultas/${consultation.id}/tratamientos`, {
+    }));
+    form.post(`/consultas/${consultation.id}/tratamientos`, {
       onSuccess: onClose,
     });
   };
@@ -3143,7 +3144,8 @@ function ApplyVaccineModal({
       applied_at: data.applied_at,
       next_dose_date: data.next_dose_date || undefined,
       notes: data.notes ? data.notes.trim() : undefined,
-    })).post(`/mascotas/${pet.id}/vacunas`, {
+    }));
+    form.post(`/mascotas/${pet.id}/vacunas`, {
       onSuccess: onClose,
     });
   };

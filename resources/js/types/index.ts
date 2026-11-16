@@ -22,7 +22,7 @@ export interface SharedProps {
   clinic?: ClinicSettings;
 }
 
-export type PageProps<T extends Record<string, unknown> = Record<string, never>> = SharedProps & T;
+export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = SharedProps & T;
 
 export interface Option {
   value: string;
@@ -472,7 +472,7 @@ export interface ClinicSettings {
   nit: string;
   address: string;
   phone: string;
-  logo_url: string | null;
+  logo_url?: string | null;
 }
 
 export interface TotalByMethod {

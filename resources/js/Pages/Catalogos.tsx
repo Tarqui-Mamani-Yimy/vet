@@ -862,11 +862,13 @@ function VaccineModal({
     };
 
     if (isEdit && vaccine) {
-      form.transform(() => payload).put(`/catalogos/vacunas/${vaccine.id}`, {
+      form.transform(() => payload);
+      form.put(`/catalogos/vacunas/${vaccine.id}`, {
         onSuccess: onClose,
       });
     } else {
-      form.transform(() => payload).post('/catalogos/vacunas', {
+      form.transform(() => payload);
+      form.post('/catalogos/vacunas', {
         onSuccess: onClose,
       });
     }
