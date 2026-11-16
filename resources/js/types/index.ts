@@ -235,6 +235,8 @@ export interface Note {
   body: string;
   vet: ConsultationVet;
   created_at: string;
+  treatment_id: number | null;
+  treatment_label: string | null;
 }
 
 export interface BackgroundEntry {

@@ -76,7 +76,7 @@ class ClinicalHistoryController extends Controller
             ->map(fn (BackgroundEntry $entry): array => $this->backgroundData($entry))->all();
         $consultations = $pet->consultations()->with([
             'vet',
-            'notes' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
+            'notes' => fn ($query) => $query->with(['vet', 'treatment'])->orderBy('created_at')->orderBy('id'),
             'attachments' => fn ($query) => $query->with('vet')->whereNull('voided_at')->orderBy('created_at')->orderBy('id'),
             'treatments' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
         ])->orderByDesc('created_at')->orderByDesc('id')->get()
@@ -185,14 +185,20 @@ class ClinicalHistoryController extends Controller
     {
         $data = $request->validated();
         $note = DB::transaction(function () use ($consultation, $data, $request, $auditLogger): ConsultationNote {
-            $type = $consultation->status === ConsultationStatus::Cerrada ? NoteType::Aclaratoria : $data['type'];
+            $type = $consultation->status === ConsultationStatus::Cerrada ? NoteType::Aclaratoria : NoteType::from($data['type']);
             $note = $consultation->notes()->create([
                 'type' => $type,
                 'body' => $data['body'],
+                'treatment_id' => $data['treatment_id'] ?? null,
                 'vet_id' => $request->user()->id,
             ]);
             $auditLogger->log($request->user(), 'historia_clinica', 'note_created', 'Registró una nota clínica.',
-                newValues: ['consultation_id' => $consultation->id, 'note_id' => $note->id, 'type' => $type->value]);
+                newValues: [
+                    'consultation_id' => $consultation->id,
+                    'note_id' => $note->id,
+                    'type' => $type->value,
+                    'treatment_id' => $note->treatment_id,
+                ]);
 
             return $note;
         });
@@ -336,6 +342,8 @@ class ClinicalHistoryController extends Controller
                 'type' => $note->type->value,
                 'type_label' => $note->type->label(),
                 'body' => $note->body,
+                'treatment_id' => $note->treatment_id,
+                'treatment_label' => $note->treatment?->medication_name,
                 'vet' => ['id' => $note->vet->id, 'name' => $note->vet->name],
                 'created_at' => $note->created_at?->toISOString(),
             ])->all(),

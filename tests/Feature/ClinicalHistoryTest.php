@@ -6,7 +6,9 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PetStatus;
 use App\Enums\Role;
 use App\Models\Appointment;
+use App\Models\AuditLog;
 use App\Models\Pet;
+use App\Models\Treatment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -174,6 +176,82 @@ class ClinicalHistoryTest extends TestCase
             'consultation_id' => $consultationId, 'type' => 'aclaratoria', 'body' => 'Aclaración clínica', 'vet_id' => $vet->id,
         ]);
         $this->assertDatabaseHas('audit_logs', ['module' => 'historia_clinica', 'action' => 'note_created']);
+    }
+
+    public function test_note_can_reference_a_treatment_from_its_consultation_and_exposes_treatment_data(): void
+    {
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $this->actingAs($vet);
+        $consultationId = $this->createConsultation($pet);
+        $treatment = Treatment::factory()->create([
+            'consultation_id' => $consultationId,
+            'vet_id' => $vet->id,
+            'medication_name' => 'Amoxicilina',
+        ]);
+
+        $this->post('/consultas/'.$consultationId.'/notas', [
+            'type' => 'evolucion',
+            'body' => 'Mejoría clínica',
+            'treatment_id' => $treatment->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('consultation_notes', [
+            'consultation_id' => $consultationId,
+            'treatment_id' => $treatment->id,
+            'body' => 'Mejoría clínica',
+        ]);
+        $this->get('/mascotas/'.$pet->id.'/historia')->assertInertia(fn (Assert $page) => $page
+            ->where('consultations.0.notes.0.treatment_id', $treatment->id)
+            ->where('consultations.0.notes.0.treatment_label', 'Amoxicilina'));
+        $this->assertDatabaseHas('audit_logs', [
+            'module' => 'historia_clinica',
+            'action' => 'note_created',
+        ]);
+        $this->assertSame($treatment->id, AuditLog::query()->latest('id')->first()->new_values['treatment_id']);
+    }
+
+    public function test_note_rejects_a_treatment_from_another_consultation(): void
+    {
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $this->actingAs($vet);
+        $consultationId = $this->createConsultation($pet);
+        $otherConsultationId = $this->createConsultation($pet);
+        $treatment = Treatment::factory()->create([
+            'consultation_id' => $otherConsultationId,
+            'vet_id' => $vet->id,
+        ]);
+
+        $this->post('/consultas/'.$consultationId.'/notas', [
+            'type' => 'evolucion',
+            'body' => 'Nota inválida',
+            'treatment_id' => $treatment->id,
+        ])->assertSessionHasErrors('treatment_id');
+
+        $this->assertDatabaseCount('consultation_notes', 0);
+    }
+
+    public function test_note_without_treatment_remains_general_and_exposes_null_treatment_data(): void
+    {
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $this->actingAs($vet);
+        $consultationId = $this->createConsultation($pet);
+
+        $this->post('/consultas/'.$consultationId.'/notas', [
+            'type' => 'evolucion',
+            'body' => 'Seguimiento general',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('consultation_notes', [
+            'consultation_id' => $consultationId,
+            'treatment_id' => null,
+            'body' => 'Seguimiento general',
+        ]);
+        $this->get('/mascotas/'.$pet->id.'/historia')->assertInertia(fn (Assert $page) => $page
+            ->where('consultations.0.notes.0.treatment_id', null)
+            ->where('consultations.0.notes.0.treatment_label', null));
     }
 
     public function test_veterinarian_can_add_background_and_attachments_that_are_audited(): void

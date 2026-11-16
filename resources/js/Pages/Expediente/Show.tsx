@@ -885,56 +885,115 @@ export default function Show({
 
                           {consultTreatments.length > 0 ? (
                             <div className="space-y-2">
-                              {consultTreatments.map((treatment) => (
-                                <div
-                                  key={treatment.id}
-                                  className="flex flex-col justify-between gap-2 rounded-xl border border-surface-container-high/60 bg-surface-container-low/30 p-3 sm:flex-row sm:items-center text-xs"
-                                >
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <strong className="text-sm font-bold text-on-surface">
-                                        {treatment.medication_name}
-                                      </strong>
-                                      <span className="font-semibold text-primary">
-                                        {treatment.dose_mg} mg
-                                        {treatment.dose_volume
-                                          ? ` (${treatment.dose_volume} ${treatment.dose_volume_unit || 'ml'})`
-                                          : ''}
-                                      </span>
-                                      <span className="rounded bg-surface-container-high px-2 py-0.5 text-[10px] text-on-surface-variant">
-                                        Vía {treatment.route_label || treatment.route}
-                                      </span>
-                                      {treatment.is_manual && (
-                                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                          Fuera de catálogo
-                                        </span>
-                                      )}
-                                      {treatment.allergy_confirmed && (
-                                        <span className="rounded bg-error-container px-1.5 py-0.5 text-[10px] font-bold text-on-error-container">
-                                          Alergia confirmada (RN-07)
-                                        </span>
-                                      )}
-                                    </div>
-                                    <p className="mt-1 text-on-surface-variant">
-                                      {treatment.frequency} por {treatment.duration_days} días
-                                      {treatment.instructions ? ` · ${treatment.instructions}` : ''}
-                                    </p>
-                                    <p className="mt-0.5 text-[11px] text-on-surface-variant/80">
-                                      Prescrito por Dra./Dr. {treatment.vet.name}
-                                    </p>
-                                  </div>
+                              {consultTreatments.map((treatment) => {
+                                const treatmentNotes = (consultation.notes || []).filter(
+                                  (note) => note.treatment_id === treatment.id
+                                );
 
-                                  <div className="flex-shrink-0">
-                                    <Link
-                                      href={treatment.prescription_url}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 font-bold text-primary hover:bg-surface-container-high transition-colors"
-                                    >
-                                      <span className="material-symbols-outlined text-[15px]">print</span>
-                                      <span>Ver receta</span>
-                                    </Link>
+                                return (
+                                  <div
+                                    key={treatment.id}
+                                    className="rounded-xl border border-surface-container-high/60 bg-surface-container-low/30 p-3 text-xs"
+                                  >
+                                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          <strong className="text-sm font-bold text-on-surface">
+                                            {treatment.medication_name}
+                                          </strong>
+                                          <span className="font-semibold text-primary">
+                                            {treatment.dose_mg} mg
+                                            {treatment.dose_volume
+                                              ? ` (${treatment.dose_volume} ${treatment.dose_volume_unit || 'ml'})`
+                                              : ''}
+                                          </span>
+                                          <span className="rounded bg-surface-container-high px-2 py-0.5 text-[10px] text-on-surface-variant">
+                                            Vía {treatment.route_label || treatment.route}
+                                          </span>
+                                          {treatment.is_manual && (
+                                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                              Fuera de catálogo
+                                            </span>
+                                          )}
+                                          {treatment.allergy_confirmed && (
+                                            <span className="rounded bg-error-container px-1.5 py-0.5 text-[10px] font-bold text-on-error-container">
+                                              Alergia confirmada (RN-07)
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="mt-1 text-on-surface-variant">
+                                          {treatment.frequency} por {treatment.duration_days} días
+                                          {treatment.instructions ? ` · ${treatment.instructions}` : ''}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-on-surface-variant/80">
+                                          Prescrito por Dra./Dr. {treatment.vet.name}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex-shrink-0">
+                                        <Link
+                                          href={treatment.prescription_url}
+                                          className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 font-bold text-primary hover:bg-surface-container-high transition-colors"
+                                        >
+                                          <span className="material-symbols-outlined text-[15px]">print</span>
+                                          <span>Ver receta</span>
+                                        </Link>
+                                      </div>
+                                    </div>
+
+                                    {treatmentNotes.length > 0 && (
+                                      <div className="mt-3 border-t border-surface-container-high/40 pt-2.5 space-y-2">
+                                        <h5 className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                          <span className="material-symbols-outlined text-[14px] text-primary">
+                                            notes
+                                          </span>
+                                          <span>Notas de evolución ({treatmentNotes.length})</span>
+                                        </h5>
+                                        <div className="space-y-1.5">
+                                          {treatmentNotes.map((note) => (
+                                            <div
+                                              key={note.id}
+                                              className={`rounded-lg border p-2.5 text-xs ${
+                                                note.type === 'aclaratoria'
+                                                  ? 'border-amber-300/60 bg-amber-50/60 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100'
+                                                  : 'border-surface-container-high/50 bg-surface-container-low/50 text-on-surface'
+                                              }`}
+                                            >
+                                              <div className="flex items-center justify-between">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                  <span
+                                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                                      note.type === 'aclaratoria'
+                                                        ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
+                                                        : 'bg-primary/10 text-primary'
+                                                    }`}
+                                                  >
+                                                    {note.type_label}
+                                                  </span>
+                                                  {note.treatment_label && (
+                                                    <span className="rounded bg-surface-container-high px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                                                      {note.treatment_label}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <span className="text-[11px] text-on-surface-variant">
+                                                  Dra./Dr. {note.vet.name} ·{' '}
+                                                  {new Date(note.created_at).toLocaleDateString('es-ES')}{' '}
+                                                  {new Date(note.created_at).toLocaleTimeString('es-ES', {
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                  })}
+                                                </span>
+                                              </div>
+                                              <p className="mt-1.5 text-sm">{note.body}</p>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           ) : (
                             <p className="text-xs text-on-surface-variant italic">
@@ -975,15 +1034,22 @@ export default function Show({
                                   }`}
                                 >
                                   <div className="flex items-center justify-between">
-                                    <span
-                                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                        note.type === 'aclaratoria'
-                                          ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
-                                          : 'bg-primary/10 text-primary'
-                                      }`}
-                                    >
-                                      {note.type_label}
-                                    </span>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span
+                                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                          note.type === 'aclaratoria'
+                                            ? 'bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
+                                            : 'bg-primary/10 text-primary'
+                                        }`}
+                                      >
+                                        {note.type_label}
+                                      </span>
+                                      {note.treatment_label && (
+                                        <span className="rounded bg-surface-container-high px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                                          {note.treatment_label}
+                                        </span>
+                                      )}
+                                    </div>
                                     <span className="text-[11px] text-on-surface-variant">
                                       Dra./Dr. {note.vet.name} ·{' '}
                                       {new Date(note.created_at).toLocaleDateString('es-ES')}{' '}
@@ -1310,6 +1376,44 @@ export default function Show({
                                 </span>
                               )}
                             </div>
+                            {(() => {
+                              const tConsult = consultations.find(
+                                (c) => c.id === t.consultation_id
+                              );
+                              const tNotes = (tConsult?.notes || []).filter(
+                                (n) => n.treatment_id === t.id
+                              );
+                              if (tNotes.length === 0) return null;
+                              return (
+                                <div className="mt-2 space-y-1">
+                                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                    <span className="material-symbols-outlined text-[13px] text-primary">
+                                      notes
+                                    </span>
+                                    <span>Notas de evolución ({tNotes.length})</span>
+                                  </div>
+                                  <div className="space-y-1">
+                                    {tNotes.map((n) => (
+                                      <div
+                                        key={n.id}
+                                        className="rounded border border-surface-container-high/40 bg-surface-container-low/60 p-1.5 text-xs text-on-surface"
+                                      >
+                                        <div className="flex items-center justify-between text-[10px] text-on-surface-variant">
+                                          <span className="font-semibold text-primary">
+                                            {n.type_label}
+                                          </span>
+                                          <span>
+                                            Dra./Dr. {n.vet.name} ·{' '}
+                                            {new Date(n.created_at).toLocaleDateString('es-ES')}
+                                          </span>
+                                        </div>
+                                        <p className="mt-0.5 text-xs">{n.body}</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="p-4 text-xs">
                             <span className="font-bold text-primary">
@@ -2557,7 +2661,7 @@ function CloseConsultationModal({
   );
 }
 
-// Modal: Agregar Nota de Evolución / Aclaratoria (S4)
+// Modal: Agregar Nota de Evolución / Aclaratoria (S4 / S5)
 function AddNoteModal({
   consultation,
   noteTypes,
@@ -2568,10 +2672,16 @@ function AddNoteModal({
   onClose: () => void;
 }) {
   const isClosed = consultation.status === 'cerrada';
+  const consultationTreatments = consultation.treatments || [];
 
-  const form = useForm({
+  const form = useForm<{
+    type: 'evolucion' | 'aclaratoria';
+    body: string;
+    treatment_id: number | null;
+  }>({
     type: isClosed ? 'aclaratoria' : 'evolucion',
     body: '',
+    treatment_id: null,
   });
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -2598,7 +2708,9 @@ function AddNoteModal({
               Tipo de nota
               <select
                 value={form.data.type}
-                onChange={(e) => form.setData('type', e.target.value)}
+                onChange={(e) =>
+                  form.setData('type', e.target.value as 'evolucion' | 'aclaratoria')
+                }
                 className={inputClass}
               >
                 {noteTypes.map((opt) => (
@@ -2610,6 +2722,36 @@ function AddNoteModal({
             </label>
             {form.errors.type && (
               <span className="mt-1 block text-xs text-error font-medium">{form.errors.type}</span>
+            )}
+          </div>
+        )}
+
+        {consultationTreatments.length > 0 && (
+          <div>
+            <label className="block text-sm font-semibold text-on-surface">
+              Tratamiento relacionado
+              <select
+                value={form.data.treatment_id ?? ''}
+                onChange={(e) =>
+                  form.setData(
+                    'treatment_id',
+                    e.target.value ? Number(e.target.value) : null
+                  )
+                }
+                className={inputClass}
+              >
+                <option value="">General (toda la consulta)</option>
+                {consultationTreatments.map((treatment) => (
+                  <option key={treatment.id} value={treatment.id}>
+                    {treatment.medication_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {form.errors.treatment_id && (
+              <span className="mt-1 block text-xs text-error font-medium">
+                {form.errors.treatment_id}
+              </span>
             )}
           </div>
         )}

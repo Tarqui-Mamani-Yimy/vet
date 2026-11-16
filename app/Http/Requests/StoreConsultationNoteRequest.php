@@ -22,6 +22,11 @@ class StoreConsultationNoteRequest extends FormRequest
         return [
             'type' => ['required', Rule::enum(NoteType::class)],
             'body' => ['required', 'string', 'min:1', 'max:10000'],
+            'treatment_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('treatments', 'id')->where(fn ($query) => $query->where('consultation_id', $this->route('consultation')->id)),
+            ],
         ];
     }
 }

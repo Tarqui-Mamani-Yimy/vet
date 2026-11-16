@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['consultation_id', 'vet_id', 'type', 'body'])]
+#[Fillable(['consultation_id', 'vet_id', 'treatment_id', 'type', 'body'])]
 class ConsultationNote extends Model
 {
     /** @use HasFactory<ConsultationNoteFactory> */
@@ -28,5 +28,10 @@ class ConsultationNote extends Model
     public function vet(): BelongsTo
     {
         return $this->belongsTo(User::class, 'vet_id');
+    }
+
+    public function treatment(): BelongsTo
+    {
+        return $this->belongsTo(Treatment::class);
     }
 }
