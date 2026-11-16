@@ -1,10 +1,11 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import {
   Attachment,
   BackgroundEntry,
   Consultation,
+  ConsultationServiceItem,
   DoseCalculationResult,
   Medication,
   NextDoseResult,
@@ -13,12 +14,14 @@ import {
   Owner,
   PageProps,
   Pet,
+  ServiceOption,
   Treatment,
   Vaccine,
   VaccineAlert,
   VaccineApplication,
   WeightPoint,
 } from '../../types';
+import { formatMoney } from '../../utils/formatters';
 
 interface ExpedienteShowProps extends PageProps {
   pet: Pet & { current_weight: number | null };
@@ -37,6 +40,7 @@ interface ExpedienteShowProps extends PageProps {
   vaccinations?: VaccineApplication[];
   vaccineAlerts?: VaccineAlert[];
   vaccinationCardUrl?: string;
+  serviceOptions?: ServiceOption[];
 }
 
 const inputClass =
@@ -93,6 +97,7 @@ export default function Show({
   vaccinations = [],
   vaccineAlerts = [],
   vaccinationCardUrl,
+  serviceOptions = [],
 }: ExpedienteShowProps) {
   const { auth } = usePage<PageProps>().props;
   const isVet = auth.user?.role === 'veterinario';
@@ -862,6 +867,12 @@ export default function Show({
                             </p>
                           </div>
                         </div>
+
+                        {/* Servicios realizados (UC-20 / S6) */}
+                        <ConsultationServicesSection
+                          consultation={consultation}
+                          serviceOptions={serviceOptions}
+                        />
 
                         {/* Treatments Prescribed in this Consultation (UC-11 / S2 / S7) */}
                         <div className="border-t border-surface-container-high/40 pt-4">
@@ -3401,6 +3412,274 @@ function ModalActions({
       >
         {label}
       </button>
+    </div>
+  );
+}
+
+// Seccion y Editor: Servicios realizados en la consulta (UC-20 / S6)
+function ConsultationServicesSection({
+  consultation,
+  serviceOptions,
+}: {
+  consultation: Consultation;
+  serviceOptions: ServiceOption[];
+}) {
+  const canEdit = Boolean(consultation.can_edit);
+  const consultServices = consultation.services || [];
+
+  const [items, setItems] = useState<ConsultationServiceItem[]>(() =>
+    consultServices.map((s) => ({
+      service_id: s.service_id,
+      name: s.name,
+      price: s.price,
+      quantity: s.quantity,
+    }))
+  );
+
+  const [selectedServiceId, setSelectedServiceId] = useState<number | ''>('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setItems(
+      (consultation.services || []).map((s) => ({
+        service_id: s.service_id,
+        name: s.name,
+        price: s.price,
+        quantity: s.quantity,
+      }))
+    );
+  }, [consultation.services]);
+
+  const addedIds = useMemo(() => new Set(items.map((i) => i.service_id)), [items]);
+  const availableOptions = useMemo(
+    () => serviceOptions.filter((opt) => !addedIds.has(opt.id)),
+    [serviceOptions, addedIds]
+  );
+
+  const handleAddService = () => {
+    if (!selectedServiceId) return;
+    const opt = serviceOptions.find((s) => s.id === selectedServiceId);
+    if (!opt) return;
+
+    setItems((prev) => [
+      ...prev,
+      {
+        service_id: opt.id,
+        name: opt.name,
+        price: opt.price,
+        quantity: 1,
+      },
+    ]);
+    setSelectedServiceId('');
+  };
+
+  const handleQuantityChange = (index: number, newQty: number) => {
+    setItems((prev) => {
+      const next = [...prev];
+      const val = Math.min(99, Math.max(1, isNaN(newQty) ? 1 : newQty));
+      next[index] = { ...next[index], quantity: val };
+      return next;
+    });
+  };
+
+  const handleRemove = (index: number) => {
+    setItems((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSave = () => {
+    setSaving(true);
+    setError(null);
+
+    const url =
+      typeof route === 'function'
+        ? route('consultations.services.sync', consultation.id)
+        : `/consultas/${consultation.id}/servicios`;
+
+    router.put(
+      url,
+      {
+        items: items.map((i) => ({
+          service_id: i.service_id,
+          quantity: i.quantity,
+        })),
+      },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          setSaving(false);
+        },
+        onError: (errs) => {
+          setSaving(false);
+          setError(Object.values(errs).join(', '));
+        },
+      }
+    );
+  };
+
+  // Modo solo lectura para todos los usuarios cuando can_edit es falso
+  if (!canEdit) {
+    return (
+      <div className="border-t border-surface-container-high/40 pt-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-surface">
+            <span className="material-symbols-outlined text-[16px] text-primary">
+              medical_services
+            </span>
+            <span>Servicios realizados ({consultServices.length})</span>
+          </h4>
+        </div>
+
+        {consultServices.length > 0 ? (
+          <div className="space-y-1.5">
+            {consultServices.map((service) => (
+              <div
+                key={service.service_id}
+                className="flex items-center justify-between rounded-xl border border-surface-container-high/60 bg-surface-container-low/30 p-2.5 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-on-surface">{service.name}</span>
+                  <span className="rounded bg-surface-container-high px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                    × {service.quantity}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-on-surface-variant">
+                  <span className="font-semibold text-primary">
+                    {formatMoney(parseFloat(service.price) * service.quantity)}
+                  </span>
+                  <span className="text-[10px]">
+                    ({formatMoney(service.price)} c/u)
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-on-surface-variant italic">
+            Sin servicios registrados
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Modo editor cuando can_edit es verdadero (S6)
+  return (
+    <div className="border-t border-surface-container-high/40 pt-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-surface">
+          <span className="material-symbols-outlined text-[16px] text-primary">
+            medical_services
+          </span>
+          <span>Servicios realizados ({items.length})</span>
+        </h4>
+      </div>
+
+      <div className="space-y-3">
+        {/* Selector de servicio para agregar */}
+        {availableOptions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedServiceId}
+              onChange={(e) =>
+                setSelectedServiceId(e.target.value ? Number(e.target.value) : '')
+              }
+              className="rounded-lg bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <option value="">Seleccionar servicio para agregar...</option>
+              {availableOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.name} ({formatMoney(opt.price)})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleAddService}
+              disabled={!selectedServiceId}
+              className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high disabled:opacity-50 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[15px]">add</span>
+              <span>Agregar servicio</span>
+            </button>
+          </div>
+        )}
+
+        {/* Lista de servicios en edicion */}
+        {items.length > 0 ? (
+          <div className="space-y-1.5">
+            {items.map((item, idx) => {
+              const opt = serviceOptions.find((s) => s.id === item.service_id);
+              const priceNum = opt ? parseFloat(opt.price) : parseFloat(item.price || '0');
+              const lineTotal = priceNum * item.quantity;
+
+              return (
+                <div
+                  key={item.service_id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-surface-container-high/60 bg-surface-container-low/30 p-2.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-on-surface">{item.name}</span>
+                    <span className="ml-2 text-on-surface-variant font-medium">
+                      ({formatMoney(item.price)})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-on-surface-variant font-medium">Cant:</span>
+                      <input
+                        type="number"
+                        min="1"
+                        max="99"
+                        value={item.quantity}
+                        onChange={(e) =>
+                          handleQuantityChange(idx, parseInt(e.target.value, 10))
+                        }
+                        className="w-16 rounded-lg bg-surface-container-lowest px-2 py-1 text-center text-xs font-bold text-on-surface border border-surface-container-high/60 focus:outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+
+                    <span className="w-20 text-right font-bold text-primary">
+                      {formatMoney(lineTotal)}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(idx)}
+                      className="rounded p-1 text-on-surface-variant hover:text-error transition-colors"
+                      title="Quitar servicio"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-on-surface-variant italic">
+            Sin servicios registrados
+          </p>
+        )}
+
+        {error && (
+          <p className="text-xs font-semibold text-error">{error}</p>
+        )}
+
+        {/* Boton Guardar servicios */}
+        <div className="flex items-center justify-end pt-1">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary shadow-xs hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]">save</span>
+            <span>{saving ? 'Guardando...' : 'Guardar servicios'}</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

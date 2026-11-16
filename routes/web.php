@@ -23,7 +23,6 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VaccinationController;
 use App\Http\Controllers\VaccineCatalogController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticationController::class, 'create'])->name('login');
@@ -68,6 +67,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/consultas/{consultation}', [ClinicalHistoryController::class, 'update'])->name('consultations.update');
             Route::post('/consultas/{consultation}/cerrar', [ClinicalHistoryController::class, 'close'])->name('consultations.close');
             Route::post('/consultas/{consultation}/notas', [ClinicalHistoryController::class, 'storeNote'])->name('consultations.notes.store');
+            Route::put('/consultas/{consultation}/servicios', [ClinicalHistoryController::class, 'syncServices'])->name('consultations.services.sync');
             Route::post('/mascotas/{pet}/antecedentes', [ClinicalHistoryController::class, 'storeBackground'])->name('background.store');
             Route::post('/consultas/{consultation}/adjuntos', [ClinicalHistoryController::class, 'storeAttachment'])->name('attachments.store');
             Route::get('/adjuntos/{attachment}', [ClinicalHistoryController::class, 'showAttachment'])->name('attachments.show');

@@ -13,6 +13,7 @@ use App\Http\Requests\StoreAttachmentRequest;
 use App\Http\Requests\StoreBackgroundEntryRequest;
 use App\Http\Requests\StoreConsultationNoteRequest;
 use App\Http\Requests\StoreConsultationRequest;
+use App\Http\Requests\SyncConsultationServicesRequest;
 use App\Http\Requests\UpdateConsultationRequest;
 use App\Http\Requests\VoidAttachmentRequest;
 use App\Models\Attachment;
@@ -21,6 +22,7 @@ use App\Models\Consultation;
 use App\Models\ConsultationNote;
 use App\Models\Medication;
 use App\Models\Pet;
+use App\Models\Service;
 use App\Models\Treatment;
 use App\Models\Vaccine;
 use App\Models\VaccineApplication;
@@ -79,6 +81,7 @@ class ClinicalHistoryController extends Controller
             'notes' => fn ($query) => $query->with(['vet', 'treatment'])->orderBy('created_at')->orderBy('id'),
             'attachments' => fn ($query) => $query->with('vet')->whereNull('voided_at')->orderBy('created_at')->orderBy('id'),
             'treatments' => fn ($query) => $query->with('vet')->orderBy('created_at')->orderBy('id'),
+            'services.service',
         ])->orderByDesc('created_at')->orderByDesc('id')->get()
             ->map(fn (Consultation $consultation): array => $this->consultationData($consultation))->all();
         $treatments = Treatment::query()
@@ -106,6 +109,8 @@ class ClinicalHistoryController extends Controller
             'medications' => Medication::query()->where('is_active', true)->orderBy('active_ingredient')->get()->map(fn (Medication $medication): array => MedicationData::make($medication))->all(),
             'routes' => $this->options(AdministrationRoute::cases()),
             'treatments' => $treatments,
+            'serviceOptions' => Service::query()->where('is_active', true)->orderBy('name')->get()
+                ->map(fn (Service $service): array => ['id' => $service->id, 'name' => $service->name, 'price' => $service->price])->all(),
             'vaccines' => Vaccine::query()->where('is_active', true)->orderBy('name')->get()
                 ->filter(fn (Vaccine $vaccine): bool => in_array($pet->species->value, $vaccine->species, true))
                 ->map(fn (Vaccine $vaccine): array => VaccineData::make($vaccine))->values()->all(),
@@ -204,6 +209,20 @@ class ClinicalHistoryController extends Controller
         });
 
         return to_route('clinical.show', $consultation->pet_id)->with('success', 'Nota registrada correctamente.');
+    }
+
+    public function syncServices(SyncConsultationServicesRequest $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse
+    {
+        $items = $request->validated()['items'] ?? [];
+
+        DB::transaction(function () use ($consultation, $items, $request, $auditLogger): void {
+            $consultation->services()->delete();
+            $consultation->services()->createMany($items);
+            $auditLogger->log($request->user(), 'historia_clinica', 'services_updated', 'Actualizó los servicios de una consulta.',
+                newValues: ['consultation_id' => $consultation->id, 'items' => $items]);
+        });
+
+        return to_route('clinical.show', $consultation->pet_id)->with('success', 'Servicios actualizados correctamente.');
     }
 
     public function storeBackground(StoreBackgroundEntryRequest $request, Pet $pet, AuditLogger $auditLogger): RedirectResponse
@@ -349,6 +368,12 @@ class ClinicalHistoryController extends Controller
             ])->all(),
             'attachments' => $consultation->attachments->map(fn (Attachment $attachment): array => $this->attachmentData($attachment))->all(),
             'treatments' => $consultation->treatments->map(fn ($treatment): array => TreatmentData::make($treatment))->all(),
+            'services' => $consultation->services->map(fn ($consultationService): array => [
+                'service_id' => $consultationService->service_id,
+                'name' => $consultationService->service->name,
+                'price' => $consultationService->service->price,
+                'quantity' => $consultationService->quantity,
+            ])->all(),
         ];
     }
 

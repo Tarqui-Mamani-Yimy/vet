@@ -368,6 +368,7 @@ export default function Index({
       {/* COBRAR MODAL */}
       {cobrarAttention && (
         <CobrarModal
+          key={cobrarAttention.consultation_id}
           attention={cobrarAttention}
           services={services}
           paymentMethods={safePaymentMethods}
@@ -621,9 +622,30 @@ function CobrarModal({
   paymentMethods: Option[];
   onClose: () => void;
 }) {
-  const [selectedItems, setSelectedItems] = useState<{ service_id: number; quantity: number }[]>(
-    services.length > 0 ? [{ service_id: services[0].id, quantity: 1 }] : []
-  );
+  const [selectedItems, setSelectedItems] = useState<{ service_id: number; quantity: number }[]>(() => {
+    if (attention.services && attention.services.length > 0) {
+      return attention.services.map((s) => ({
+        service_id: s.service_id,
+        quantity: s.quantity,
+      }));
+    }
+    return services.length > 0 ? [{ service_id: services[0].id, quantity: 1 }] : [];
+  });
+
+  useEffect(() => {
+    if (attention.services && attention.services.length > 0) {
+      setSelectedItems(
+        attention.services.map((s) => ({
+          service_id: s.service_id,
+          quantity: s.quantity,
+        }))
+      );
+    } else if (services.length > 0) {
+      setSelectedItems([{ service_id: services[0].id, quantity: 1 }]);
+    } else {
+      setSelectedItems([]);
+    }
+  }, [attention, services]);
 
   const [applyDiscount, setApplyDiscount] = useState(false);
   const [discountAmount, setDiscountAmount] = useState('');
@@ -802,7 +824,14 @@ function CobrarModal({
         {/* 1. Services Line Items */}
         <div>
           <div className="flex items-center justify-between pb-2">
-            <span className="text-sm font-bold text-on-surface">Detalle de Servicios</span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-on-surface">Detalle de Servicios</span>
+              {attention.services && attention.services.length > 0 && (
+                <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                  Precargado de consulta
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={handleAddItem}

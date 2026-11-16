@@ -33,10 +33,11 @@ class CashController extends Controller
     public function index(Request $request): Response
     {
         $session = CashSession::query()->where('user_id', $request->user()->id)->where('status', 'abierta')->with('receptionist')->first();
-        $pending = Consultation::query()->where('status', ConsultationStatus::Cerrada)->where('payment_status', '!=', PaymentStatus::Pagada)->with(['pet.owner', 'vet', 'charge'])->latest('closed_at')->get()->map(fn ($c): array => [
+        $pending = Consultation::query()->where('status', ConsultationStatus::Cerrada)->where('payment_status', '!=', PaymentStatus::Pagada)->with(['pet.owner', 'vet', 'charge', 'services' => fn ($query) => $query->whereHas('service', fn ($serviceQuery) => $serviceQuery->where('is_active', true))->with('service')])->latest('closed_at')->get()->map(fn ($c): array => [
             'consultation_id' => $c->id, 'closed_at' => $c->closed_at?->toIso8601String(), 'pet' => ['id' => $c->pet->id, 'name' => $c->pet->name, 'species_label' => $c->pet->species->label()],
             'owner' => ['id' => $c->pet->owner->id, 'full_name' => $c->pet->owner->full_name], 'vet' => ['id' => $c->vet->id, 'name' => $c->vet->name],
             'payment_status' => $c->payment_status->value, 'payment_status_label' => $c->payment_status->label(), 'charge_id' => $c->charge?->id, 'balance' => $c->charge?->balance,
+            'services' => $c->services->map(fn ($consultationService): array => ['service_id' => $consultationService->service_id, 'name' => $consultationService->service->name, 'price' => $consultationService->service->price, 'quantity' => $consultationService->quantity])->all(),
         ])->all();
 
         return Inertia::render('Caja/Index', ['session' => $session ? CashSessionData::make($session) : null, 'pendingAttentions' => $pending,

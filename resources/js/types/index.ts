@@ -261,6 +261,19 @@ export interface Attachment {
   url: string;
 }
 
+export interface ConsultationServiceItem {
+  service_id: number;
+  name: string;
+  price: string;
+  quantity: number;
+}
+
+export interface ServiceOption {
+  id: number;
+  name: string;
+  price: string;
+}
+
 export interface Consultation {
   id: number;
   pet_id: number;
@@ -284,6 +297,7 @@ export interface Consultation {
   notes: Note[];
   attachments: Attachment[];
   treatments?: Treatment[];
+  services?: ConsultationServiceItem[];
 }
 
 export interface Medication {
@@ -555,6 +569,7 @@ export interface PendingAttention {
   payment_status_label: string;
   charge_id: number | null;
   balance: string | null;
+  services?: ConsultationServiceItem[];
 }
 
 export interface ExchangeRate {
@@ -649,6 +664,10 @@ export interface ReportFilters {
   species?: string;
   service_id?: string | number;
   product_type?: string;
+}
+
+declare global {
+  function route(name?: string, params?: any): string;
 }
 
 

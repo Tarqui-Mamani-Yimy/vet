@@ -61,6 +61,11 @@ class Consultation extends Model
         return $this->hasMany(Treatment::class);
     }
 
+    public function services(): HasMany
+    {
+        return $this->hasMany(ConsultationService::class);
+    }
+
     public function vaccineApplications(): HasMany
     {
         return $this->hasMany(VaccineApplication::class);
