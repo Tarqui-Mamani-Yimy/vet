@@ -188,6 +188,7 @@ class CashRegisterTest extends TestCase
             ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Caja/Historial')->has('sessions', 1)
             ->where('filters.from', today()->toDateString()));
         $this->actingAs($this->makeUser(Role::Veterinario))->get('/caja/historial')->assertForbidden();
+        $this->actingAs($cashier)->get('/caja/historial')->assertForbidden();
     }
 
     public function test_receipt_closing_report_and_cashier_caja_props_follow_contract(): void

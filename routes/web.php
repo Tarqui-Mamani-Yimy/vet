@@ -106,7 +106,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/cobros', [CashController::class, 'charge'])->name('charges.store');
             Route::post('/cobros/{charge}/pagos', [CashController::class, 'payment'])->name('charges.payments.store');
         });
-        Route::get('/caja/historial', [CashController::class, 'history'])->middleware('role:administrador,recepcionista')->name('cash.history');
+        Route::get('/caja/historial', [CashController::class, 'history'])->middleware('role:administrador')->name('cash.history');
         Route::get('/caja/historial/exportar', [ReportsController::class, 'cashExport'])->middleware('role:administrador')->name('cash.history.export');
         Route::get('/caja/{cashSession}', [CashController::class, 'show'])->middleware('role:administrador,recepcionista')->name('cash.show');
         Route::get('/cobros/{charge}/comprobante', [CashController::class, 'receipt'])->middleware('role:administrador,recepcionista')->name('charges.receipt');

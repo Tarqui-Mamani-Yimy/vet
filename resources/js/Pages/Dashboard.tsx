@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { formatDate, formatMoney } from '../utils/formatters';
 import { useRole } from '../auth/RoleContext';
+import { can } from '../auth/permissions';
 
 interface DashboardProps extends PageProps {
   today?: string;
@@ -54,6 +55,7 @@ export default function Dashboard({
   const isAdmin = role === 'administrador';
   const isVet = role === 'veterinario';
   const isReceptionist = role === 'recepcionista';
+  const canViewClinical = can(role, 'clinical.view');
 
   const totalAppointments = appointments?.total ?? 0;
   const appointmentStatuses = appointments?.by_status ?? [];
@@ -105,13 +107,15 @@ export default function Dashboard({
               <span className="material-symbols-outlined text-[18px] text-secondary">groups</span>
               <span>Sala de Espera</span>
             </Link>
-            <Link
-              href="/expediente"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-container transition-colors shadow-xs"
-            >
-              <span className="material-symbols-outlined text-[18px]">folder_shared</span>
-              <span>Historias Clínicas</span>
-            </Link>
+            {canViewClinical && (
+              <Link
+                href="/expediente"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-container transition-colors shadow-xs"
+              >
+                <span className="material-symbols-outlined text-[18px]">folder_shared</span>
+                <span>Historias Clínicas</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -212,12 +216,14 @@ export default function Dashboard({
                 <span>Ver sala de espera</span>
                 <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
               </Link>
-              <Link
-                href="/expediente"
-                className="text-xs text-on-surface-variant hover:text-on-surface underline"
-              >
-                Expedientes
-              </Link>
+              {canViewClinical && (
+                <Link
+                  href="/expediente"
+                  className="text-xs text-on-surface-variant hover:text-on-surface underline"
+                >
+                  Expedientes
+                </Link>
+              )}
             </div>
           </div>
 
@@ -399,12 +405,16 @@ export default function Dashboard({
                     return (
                       <tr key={idx} className="hover:bg-surface-container-low/40 transition-colors">
                         <td className="px-4 py-3">
-                          <Link
-                            href={`/expediente/${item.pet.id}`}
-                            className="font-bold text-primary hover:underline"
-                          >
-                            {item.pet.name}
-                          </Link>
+                          {canViewClinical ? (
+                            <Link
+                              href={`/mascotas/${item.pet.id}/historia`}
+                              className="font-bold text-primary hover:underline"
+                            >
+                              {item.pet.name}
+                            </Link>
+                          ) : (
+                            <span className="font-bold text-on-surface">{item.pet.name}</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-on-surface">{item.owner.full_name}</td>
                         <td className="px-4 py-3">
@@ -443,10 +453,10 @@ export default function Dashboard({
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Link
-                            href={`/expediente/${item.pet.id}`}
+                            href={canViewClinical ? `/mascotas/${item.pet.id}/historia` : '/vacunas/pendientes'}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
-                            <span>Ver historia</span>
+                            <span>{canViewClinical ? 'Ver historia' : 'Ver pendientes'}</span>
                             <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                           </Link>
                         </td>
@@ -487,16 +497,18 @@ export default function Dashboard({
               <span className="text-[11px] text-on-surface-variant">Cola y triaje</span>
             </Link>
 
-            <Link
-              href="/expediente"
-              className="flex flex-col items-center justify-center rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-4 text-center shadow-xs transition-all hover:border-primary hover:shadow-sm"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-tertiary-fixed text-on-tertiary-fixed mb-2">
-                <span className="material-symbols-outlined text-[24px]">medical_services</span>
-              </div>
-              <span className="text-xs font-bold text-on-surface">Historias Clínicas</span>
-              <span className="text-[11px] text-on-surface-variant">Atenciones y notas</span>
-            </Link>
+            {canViewClinical && (
+              <Link
+                href="/expediente"
+                className="flex flex-col items-center justify-center rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-4 text-center shadow-xs transition-all hover:border-primary hover:shadow-sm"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-tertiary-fixed text-on-tertiary-fixed mb-2">
+                  <span className="material-symbols-outlined text-[24px]">medical_services</span>
+                </div>
+                <span className="text-xs font-bold text-on-surface">Historias Clínicas</span>
+                <span className="text-[11px] text-on-surface-variant">Atenciones y notas</span>
+              </Link>
+            )}
 
             <Link
               href="/directorio"
