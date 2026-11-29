@@ -93,7 +93,7 @@ class ReportsController extends Controller
 
     private function filters(Request $request, bool $export): array
     {
-        $rules = ['type' => ['required', Rule::in(['atenciones', 'servicios', 'vacunacion'])], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
+        $rules = ['type' => [$export ? 'required' : 'nullable', Rule::in(['atenciones', 'servicios', 'vacunacion'])], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
             'vet_id' => ['nullable', 'integer', 'exists:users,id'], 'species' => ['nullable', Rule::enum(Species::class)],
             'service_id' => ['nullable', 'integer', 'exists:services,id'], 'product_type' => ['nullable', Rule::enum(ProductType::class)]];
         if ($export) {
@@ -106,7 +106,7 @@ class ReportsController extends Controller
             throw ValidationException::withMessages(['to' => 'El rango de fechas no es válido (máximo 366 días).']);
         }
 
-        return [...$filters, 'from' => $from->toDateString(), 'to' => $to->toDateString()];
+        return [...$filters, 'type' => $filters['type'] ?? 'atenciones', 'from' => $from->toDateString(), 'to' => $to->toDateString()];
     }
 
     private function report(string $type, array $filters, AttentionsReport $attentions, ServicesReport $services, VaccinationsReport $vaccinations): array

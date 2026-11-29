@@ -80,6 +80,21 @@ class ReportsTest extends TestCase
             ->assertSessionHasErrors(['to' => 'El rango de fechas no es válido (máximo 366 días).']);
     }
 
+    public function test_reports_page_without_type_defaults_to_attentions_instead_of_redirecting(): void
+    {
+        $this->actingAs($this->makeUser(Role::Administrador))->get('/reportes')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Reportes')->where('type', 'atenciones')
+                ->where('filters.from', now()->startOfMonth()->toDateString())
+                ->where('filters.to', now()->endOfMonth()->startOfDay()->toDateString()));
+    }
+
+    public function test_report_export_still_requires_type(): void
+    {
+        $this->actingAs($this->makeUser(Role::Administrador))->get('/reportes/exportar?format=pdf')
+            ->assertSessionHasErrors('type');
+    }
+
     public function test_reports_and_exports_are_administrator_only(): void
     {
         foreach ([Role::Veterinario, Role::Recepcionista] as $role) {
