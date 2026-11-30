@@ -568,6 +568,7 @@ export interface Charge {
   owner: {
     id: number;
     full_name: string;
+    email?: string;
   };
   items: ChargeItem[];
   subtotal: string;

@@ -9,6 +9,7 @@ use App\Enums\Currency;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\Role;
+use App\Mail\ReceiptMail;
 use App\Models\CashCount;
 use App\Models\CashSession;
 use App\Models\Charge;
@@ -28,6 +29,7 @@ use App\Support\ServiceData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -172,6 +174,18 @@ class CashController extends Controller
     public function receipt(Charge $charge): Response
     {
         return Inertia::render('Caja/Comprobante', ['clinic' => ClinicSettings::make(), 'charge' => ChargeData::make($charge), 'issued_at' => now()->toIso8601String()]);
+    }
+
+    public function emailReceipt(Request $request, Charge $charge, AuditLogger $audit): RedirectResponse
+    {
+        $email = $charge->loadMissing('consultation.pet.owner')->consultation->pet->owner->email;
+
+        Mail::to($email)->queue(new ReceiptMail($charge));
+        $audit->log($request->user(), 'caja', AuditAction::ReceiptEmailed, 'Envió el comprobante al propietario por correo.', newValues: [
+            'charge_id' => $charge->id, 'email' => $email,
+        ]);
+
+        return back()->with('success', "Se envió el comprobante a {$email}.");
     }
 
     public function exchange(Request $request, ExchangeRateService $rates): Response

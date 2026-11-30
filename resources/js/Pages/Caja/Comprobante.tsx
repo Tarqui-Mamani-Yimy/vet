@@ -1,5 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import { EmailOwnerButton } from '../../Components/EmailOwnerButton';
+import { FlashToast } from '../../Components/FlashToast';
 import { Charge, ClinicSettings, PageProps } from '../../types';
 import { formatDate, formatDateTime, formatMoney } from '../../utils/formatters';
 
@@ -32,6 +34,8 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
           <span>Volver a caja</span>
         </Link>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <EmailOwnerButton url={`/cobros/${charge.id}/comprobante/enviar`} email={charge.owner.email ?? ''} />
         <button
           type="button"
           onClick={handlePrint}
@@ -40,6 +44,7 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
           <span className="material-symbols-outlined text-[18px]">print</span>
           <span>Imprimir comprobante</span>
         </button>
+        </div>
       </div>
 
       {/* Printable Sheet */}
@@ -273,6 +278,7 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
           </p>
         </footer>
       </div>
+      <FlashToast />
     </div>
   );
 }

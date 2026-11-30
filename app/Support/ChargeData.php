@@ -14,7 +14,7 @@ class ChargeData
 
         return ['id' => $charge->id, 'consultation_id' => $charge->consultation_id,
             'pet' => ['id' => $consultation->pet->id, 'name' => $consultation->pet->name],
-            'owner' => ['id' => $consultation->pet->owner->id, 'full_name' => $consultation->pet->owner->full_name],
+            'owner' => ['id' => $consultation->pet->owner->id, 'full_name' => $consultation->pet->owner->full_name, 'email' => $consultation->pet->owner->email],
             'items' => $charge->items->map(fn ($item): array => ['service_id' => $item->service_id, 'service_name' => $item->service_name,
                 'unit_price' => $item->unit_price, 'quantity' => $item->quantity, 'line_total' => $item->line_total])->all(),
             'subtotal' => $charge->subtotal, 'discount_amount' => $charge->discount_amount, 'discount_reason' => $charge->discount_reason,

@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Mail\PrescriptionMail;
+use App\Mail\ReceiptMail;
 use App\Mail\VaccineCardMail;
 use App\Mail\VaccineReminderMail;
 use App\Models\AuditLog;
+use App\Models\Charge;
 use App\Models\Consultation;
 use App\Models\Owner;
 use App\Models\Pet;
+use App\Models\Service;
 use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Vaccine;
@@ -173,6 +176,54 @@ class OwnerEmailsTest extends TestCase
 
         Mail::assertNothingQueued();
         $this->assertDatabaseMissing('audit_logs', ['action' => 'vaccine_card_emailed']);
+    }
+
+    public function test_receipt_is_queued_to_the_owner_with_items_payments_and_balance_and_audited(): void
+    {
+        Mail::fake();
+        $cashier = User::factory()->create(['role' => Role::Recepcionista]);
+        $charge = $this->makeCharge($cashier, paid: '60.00');
+        $owner = $charge->consultation->pet->owner;
+
+        $this->actingAs($cashier)->from("/cobros/{$charge->id}/comprobante")->post("/cobros/{$charge->id}/comprobante/enviar")
+            ->assertRedirect("/cobros/{$charge->id}/comprobante")
+            ->assertSessionHas('success', "Se envió el comprobante a {$owner->email}.");
+
+        Mail::assertQueued(ReceiptMail::class, function (ReceiptMail $mail) use ($owner, $charge): bool {
+            $mail->assertSeeInHtml('Curación');
+            $mail->assertSeeInHtml('Bs 150,00');
+            $mail->assertSeeInHtml('Bs 60,00');
+            $mail->assertSeeInHtml('Bs 90,00');
+            $mail->assertSeeInHtml('Efectivo');
+
+            return $mail->hasTo($owner->email) && $mail->envelope()->subject === 'Comprobante de pago N.º '.str_pad((string) $charge->id, 6, '0', STR_PAD_LEFT);
+        });
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $cashier->id, 'module' => 'caja', 'action' => 'receipt_emailed']);
+    }
+
+    public function test_receipt_email_is_limited_to_administrators_and_receptionists(): void
+    {
+        Mail::fake();
+        $charge = $this->makeCharge(User::factory()->create(['role' => Role::Recepcionista]), paid: '150.00');
+
+        $this->actingAs(User::factory()->create(['role' => Role::Veterinario]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertForbidden();
+        Mail::assertNothingQueued();
+        $this->actingAs(User::factory()->create(['role' => Role::Administrador]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertRedirect();
+        Mail::assertQueuedCount(1);
+    }
+
+    private function makeCharge(User $cashier, string $paid): Charge
+    {
+        $service = Service::factory()->create(['name' => 'Curación', 'price' => '150.00', 'is_active' => true]);
+        $consultation = Consultation::factory()->for(Pet::factory()->for(Owner::factory()))->create(['status' => 'cerrada', 'closed_at' => now()]);
+        $this->actingAs($cashier)->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => []], 'confirm_zero' => true])->assertRedirect();
+        $this->post('/cobros', [
+            'consultation_id' => $consultation->id,
+            'items' => [['service_id' => $service->id, 'quantity' => 1]],
+            'payment' => ['method' => 'efectivo', 'amount' => $paid],
+        ])->assertRedirect();
+
+        return Charge::query()->where('consultation_id', $consultation->id)->sole();
     }
 
     private function apply(Pet $pet, Vaccine $vaccine, ?string $nextDose, string $appliedAt = '2026-05-10'): VaccineApplication
