@@ -152,6 +152,26 @@ class PatientAgendaTest extends TestCase
         }
     }
 
+    public function test_today_follows_bolivian_time_after_eight_pm(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-11 01:00:00', 'UTC'));
+
+        $this->assertSame('2026-06-10', today()->toDateString());
+    }
+
+    public function test_appointments_compare_their_local_time_with_bolivian_now(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-10 21:00:00', 'UTC'));
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = Pet::factory()->for(Owner::factory())->create();
+        $this->actingAs($this->makeUser(Role::Recepcionista));
+
+        $this->post('/citas', ['pet_id' => $pet->id, 'vet_id' => $vet->id, 'date' => '2026-06-10', 'time' => '17:30', 'reason' => 'Última del día'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->post('/citas', ['pet_id' => $pet->id, 'vet_id' => $vet->id, 'date' => '2026-06-10', 'time' => '16:30', 'reason' => 'Ya pasó'])
+            ->assertSessionHasErrors('time');
+    }
+
     public function test_past_appointment_times_are_rejected_and_today_slots_exclude_past_times(): void
     {
         Carbon::setTestNow('2026-11-08 10:15:00');
