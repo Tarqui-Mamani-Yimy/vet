@@ -4,12 +4,16 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Mail\PrescriptionMail;
+use App\Mail\VaccineReminderMail;
 use App\Models\AuditLog;
 use App\Models\Consultation;
 use App\Models\Owner;
 use App\Models\Pet;
 use App\Models\Treatment;
 use App\Models\User;
+use App\Models\Vaccine;
+use App\Models\VaccineApplication;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -63,6 +67,70 @@ class OwnerEmailsTest extends TestCase
         auth()->logout();
         $this->post("/tratamientos/{$treatment->id}/receta/enviar")->assertRedirect('/login');
         Mail::assertQueuedCount(2);
+    }
+
+    public function test_vaccine_reminders_go_once_per_pet_for_boosters_due_within_three_days(): void
+    {
+        Mail::fake();
+        $this->travelTo('2026-06-10 08:00:00');
+        $rabies = Vaccine::factory()->create(['name' => 'Rabia canina']);
+        $parvo = Vaccine::factory()->create(['name' => 'Polivalente canina']);
+        $pet = Pet::factory()->for(Owner::factory())->create(['name' => 'Rocky']);
+        $dueToday = $this->apply($pet, $rabies, '2026-06-10');
+        $dueInThree = $this->apply($pet, $parvo, '2026-06-13');
+
+        $this->artisan('vaccines:send-reminders')->assertSuccessful();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(VaccineReminderMail::class, function (VaccineReminderMail $mail) use ($pet): bool {
+            $mail->assertSeeInHtml('Rocky');
+            $mail->assertSeeInHtml('Rabia canina');
+            $mail->assertSeeInHtml('10/06/2026');
+            $mail->assertSeeInHtml('Polivalente canina');
+            $mail->assertSeeInHtml('13/06/2026');
+
+            return $mail->hasTo($pet->owner->email) && $mail->envelope()->subject === 'Recordatorio de vacunas de Rocky';
+        });
+        $this->assertNotNull($dueToday->fresh()->reminder_sent_at);
+        $this->assertNotNull($dueInThree->fresh()->reminder_sent_at);
+
+        $this->artisan('vaccines:send-reminders')->assertSuccessful();
+        Mail::assertQueuedCount(1);
+    }
+
+    public function test_vaccine_reminders_skip_later_overdue_superseded_completed_and_inactive_cases(): void
+    {
+        Mail::fake();
+        $this->travelTo('2026-06-10 08:00:00');
+        $vaccine = Vaccine::factory()->create();
+        $this->apply(Pet::factory()->for(Owner::factory())->create(), $vaccine, '2026-06-14');
+        $this->apply(Pet::factory()->for(Owner::factory())->create(), $vaccine, '2026-06-09');
+        $superseded = Pet::factory()->for(Owner::factory())->create();
+        $this->apply($superseded, $vaccine, '2026-06-11', appliedAt: '2026-05-01');
+        $this->apply($superseded, $vaccine, '2027-06-11', appliedAt: '2026-06-01');
+        $this->apply(Pet::factory()->for(Owner::factory())->create(), $vaccine, null);
+        $this->apply(Pet::factory()->for(Owner::factory())->create(['status' => 'fallecido']), $vaccine, '2026-06-11');
+
+        $this->artisan('vaccines:send-reminders')->assertSuccessful();
+
+        Mail::assertNothingQueued();
+    }
+
+    public function test_vaccine_reminders_are_scheduled_daily_at_eight_without_overlapping(): void
+    {
+        $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains($event->command ?? '', 'vaccines:send-reminders'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 8 * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+    }
+
+    private function apply(Pet $pet, Vaccine $vaccine, ?string $nextDose, string $appliedAt = '2026-05-10'): VaccineApplication
+    {
+        return VaccineApplication::factory()->create([
+            'pet_id' => $pet->id, 'vaccine_id' => $vaccine->id, 'applied_at' => $appliedAt,
+            'next_dose_date' => $nextDose, 'scheme_complete' => $nextDose === null,
+        ]);
     }
 
     /**

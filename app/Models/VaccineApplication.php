@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pet_id', 'vaccine_id', 'consultation_id', 'lot_number', 'applied_at', 'dose_number', 'next_dose_date', 'scheme_complete', 'vet_id', 'notes'])]
+#[Fillable(['pet_id', 'vaccine_id', 'consultation_id', 'lot_number', 'applied_at', 'dose_number', 'next_dose_date', 'scheme_complete', 'vet_id', 'notes', 'reminder_sent_at'])]
 class VaccineApplication extends Model
 {
     /** @use HasFactory<VaccineApplicationFactory> */
@@ -16,7 +16,7 @@ class VaccineApplication extends Model
 
     protected function casts(): array
     {
-        return ['applied_at' => 'date', 'next_dose_date' => 'date', 'dose_number' => 'integer', 'scheme_complete' => 'boolean'];
+        return ['applied_at' => 'date', 'next_dose_date' => 'date', 'dose_number' => 'integer', 'scheme_complete' => 'boolean', 'reminder_sent_at' => 'datetime'];
     }
 
     public function pet(): BelongsTo

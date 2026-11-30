@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\BackupService;
+use App\Services\VaccineReminderService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -60,4 +61,11 @@ Artisan::command('backup:restore {name} {--force} {--database-only} {--files-onl
     return 0;
 })->purpose('Restore a verified backup');
 
+Artisan::command('vaccines:send-reminders', function (VaccineReminderService $reminders): int {
+    $this->info('Recordatorios de vacunas enviados: '.$reminders->send());
+
+    return 0;
+})->purpose('Email owners about vaccine boosters due within the next days');
+
 app(Schedule::class)->command('backup:run')->dailyAt('02:00')->withoutOverlapping();
+app(Schedule::class)->command('vaccines:send-reminders')->dailyAt('08:00')->withoutOverlapping();

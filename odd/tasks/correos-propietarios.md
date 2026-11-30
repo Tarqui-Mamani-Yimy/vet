@@ -18,7 +18,7 @@ S7 — Appointments (T5): confirmation email queued after an appointment is crea
 
 ## Tasks
 - [x] T1 (inline) — S2, S3. Prescription email.
-- [ ] T2 (inline) — S2, S4. Vaccine reminders.
+- [x] T2 (inline) — S2, S4. Vaccine reminders.
 - [ ] T3 (inline) — S2, S5. Vaccine card email.
 - [ ] T4 (inline) — S2, S6. Receipt email.
 - [ ] T5 (inline) — S2, S7. Appointment confirmation and reminder.
@@ -29,3 +29,4 @@ L2 (2026-11-29, user, verbatim): "entonces que podemos mandar por correo al usua
 L3 (2026-11-29, user, verbatim): "con la primera y asi sucesivamente"
 L4 (2026-11-29): explorer map — owners.email is NOT NULL and required; Recetas/Show, Vacunas/Carnet, Caja/Comprobante don't use SecurityLayout so they need FlashToast; VaccineAlertService::forPet = latest application per vaccine, active pets only; no reminded columns on vaccine_applications/appointments; only schedule is backup:run 02:00; mail pattern = queued job + Mailable + blade view. Routes inline because units share the email layout and audit enum (not independent).
 L5 (2026-11-29): T1 done. RED (route 404) → GREEN 2/2 OwnerEmailsTest; full suite green; email rendered with a seeded treatment and checked visually. Shared layout resources/views/emails/layouts/owner.blade.php. Note: app timezone is UTC, so dates in emails can show the next day after 20:00 Bolivia time (pre-existing, app-wide).
+L6 (2026-11-29): T2 done. RED 3 tests → GREEN 5/5; full suite green; dev DB migrated (reminder_sent_at). Not run against dev DB on purpose (seeded owners have @example.test emails). Scheduler needs `php artisan schedule:work` (dev) or a cron calling `schedule:run` (server); `composer run dev` does not run it.
