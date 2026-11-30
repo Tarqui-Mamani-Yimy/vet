@@ -1040,6 +1040,7 @@ function CobrarModal({
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
 
+  const [cashReceived, setCashReceived] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(
     paymentMethods[0]?.value || 'efectivo'
   );
@@ -1177,6 +1178,7 @@ function CobrarModal({
         payment: {
           method: paymentMethod,
           amount: safePaidAmount.toFixed(2),
+          cash_received: paymentMethod === 'efectivo' && cashReceived.trim() !== '' ? cashReceived : null,
         },
       },
       {
@@ -1451,7 +1453,14 @@ function CobrarModal({
             </div>
           </div>
 
-          {paymentMethod === 'efectivo' && <CashChangeCalculator amountDue={safePaidAmount} />}
+          {paymentMethod === 'efectivo' && (
+            <CashChangeCalculator
+              amountDue={safePaidAmount}
+              value={cashReceived}
+              onChange={setCashReceived}
+              error={clientErrors['payment.cash_received']}
+            />
+          )}
 
           {/* Resulting Balance Pill */}
           <div className="mt-2 flex items-center justify-between rounded-lg bg-surface-container p-2.5 text-xs">
@@ -1495,6 +1504,7 @@ function PagarSaldoModal({
   const maxBalance = parseFloat(attention.balance);
 
   const [method, setMethod] = useState(paymentMethods[0]?.value || 'efectivo');
+  const [cashReceived, setCashReceived] = useState('');
   const [amount, setAmount] = useState(attention.balance);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
 
@@ -1521,6 +1531,7 @@ function PagarSaldoModal({
       {
         method,
         amount: safeAmount.toFixed(2),
+        cash_received: method === 'efectivo' && cashReceived.trim() !== '' ? cashReceived : null,
       },
       {
         onSuccess: () => onClose(),
@@ -1583,7 +1594,14 @@ function PagarSaldoModal({
           </div>
         </div>
 
-        {method === 'efectivo' && <CashChangeCalculator amountDue={safeAmount} />}
+        {method === 'efectivo' && (
+          <CashChangeCalculator
+            amountDue={safeAmount}
+            value={cashReceived}
+            onChange={setCashReceived}
+            error={clientErrors['payment.cash_received']}
+          />
+        )}
 
         <div className="flex items-center justify-between rounded-lg bg-surface-container p-3 text-xs">
           <span className="text-on-surface-variant">Saldo resultante tras el pago:</span>

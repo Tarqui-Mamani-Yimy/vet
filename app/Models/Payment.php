@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['charge_id', 'cash_session_id', 'method', 'amount', 'paid_at', 'user_id'])]
+#[Fillable(['charge_id', 'cash_session_id', 'method', 'amount', 'cash_received', 'paid_at', 'user_id'])]
 class Payment extends Model
 {
     protected function casts(): array
     {
-        return ['method' => PaymentMethod::class, 'amount' => 'decimal:2', 'paid_at' => 'datetime'];
+        return ['method' => PaymentMethod::class, 'amount' => 'decimal:2', 'cash_received' => 'decimal:2', 'paid_at' => 'datetime'];
     }
 
     public function charge(): BelongsTo

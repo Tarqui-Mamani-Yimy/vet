@@ -22,6 +22,7 @@ use App\Models\VaccineApplication;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class OwnerEmailsTest extends TestCase
@@ -207,11 +208,12 @@ class OwnerEmailsTest extends TestCase
     {
         Mail::fake();
         $charge = $this->makeCharge(User::factory()->create(['role' => Role::Recepcionista]), paid: '150.00');
+        Mail::assertQueuedCount(1);
 
         $this->actingAs(User::factory()->create(['role' => Role::Veterinario]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertForbidden();
-        Mail::assertNothingQueued();
-        $this->actingAs(User::factory()->create(['role' => Role::Administrador]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertRedirect();
         Mail::assertQueuedCount(1);
+        $this->actingAs(User::factory()->create(['role' => Role::Administrador]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertRedirect();
+        Mail::assertQueuedCount(2);
     }
 
     public function test_scheduling_and_rescheduling_an_appointment_queue_a_confirmation_to_the_owner(): void
@@ -264,7 +266,61 @@ class OwnerEmailsTest extends TestCase
         $this->assertSame('0 8 * * *', $event?->expression);
     }
 
-    private function makeCharge(User $cashier, string $paid): Charge
+    public function test_cash_payment_stores_the_cash_handed_over_shows_the_change_and_emails_the_receipt_automatically(): void
+    {
+        Mail::fake();
+        $cashier = User::factory()->create(['role' => Role::Recepcionista]);
+        $charge = $this->makeCharge($cashier, paid: '100.00', cashReceived: '150.00');
+        $owner = $charge->consultation->pet->owner;
+
+        $this->assertDatabaseHas('payments', ['charge_id' => $charge->id, 'amount' => '100.00', 'cash_received' => '150.00']);
+        $this->get("/cobros/{$charge->id}/comprobante")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('charge.payments.0.cash_received', '150.00')
+            ->where('charge.payments.0.change', '50.00'));
+        Mail::assertQueued(ReceiptMail::class, function (ReceiptMail $mail) use ($owner): bool {
+            $mail->assertSeeInHtml('Recibido');
+            $mail->assertSeeInHtml('Bs 150,00');
+            $mail->assertSeeInHtml('Cambio');
+            $mail->assertSeeInHtml('Bs 50,00');
+
+            return $mail->hasTo($owner->email);
+        });
+        $this->assertDatabaseHas('audit_logs', ['action' => 'receipt_emailed', 'user_id' => $cashier->id]);
+    }
+
+    public function test_cash_handed_over_must_cover_the_amount_and_is_ignored_for_other_methods(): void
+    {
+        Mail::fake();
+        $cashier = User::factory()->create(['role' => Role::Recepcionista]);
+        $service = Service::factory()->create(['price' => '100.00', 'is_active' => true]);
+        $consultation = Consultation::factory()->for(Pet::factory()->for(Owner::factory()))->create(['status' => 'cerrada', 'closed_at' => now()]);
+        $this->actingAs($cashier)->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => []], 'confirm_zero' => true]);
+        $payload = ['consultation_id' => $consultation->id, 'items' => [['service_id' => $service->id, 'quantity' => 1]]];
+
+        $this->post('/cobros', [...$payload, 'payment' => ['method' => 'efectivo', 'amount' => '100.00', 'cash_received' => '80.00']])
+            ->assertSessionHasErrors(['payment.cash_received' => 'El efectivo entregado no puede ser menor al monto a cobrar.']);
+        Mail::assertNothingQueued();
+
+        $this->post('/cobros', [...$payload, 'payment' => ['method' => 'qr', 'amount' => '100.00', 'cash_received' => '200.00']])->assertRedirect();
+        $this->assertDatabaseHas('payments', ['method' => 'qr', 'cash_received' => null]);
+    }
+
+    public function test_adding_a_balance_payment_also_emails_the_updated_receipt(): void
+    {
+        Mail::fake();
+        $cashier = User::factory()->create(['role' => Role::Recepcionista]);
+        $charge = $this->makeCharge($cashier, paid: '50.00');
+        Mail::assertQueuedCount(1);
+
+        $this->post("/cobros/{$charge->id}/pagos", ['method' => 'efectivo', 'amount' => '100.00', 'cash_received' => '100.00'])
+            ->assertRedirect("/cobros/{$charge->id}/comprobante")
+            ->assertSessionHas('success', 'Pago registrado. Se envió el comprobante a '.$charge->consultation->pet->owner->email.'.');
+
+        Mail::assertQueuedCount(2);
+        $this->assertDatabaseHas('payments', ['charge_id' => $charge->id, 'amount' => '100.00', 'cash_received' => '100.00']);
+    }
+
+    private function makeCharge(User $cashier, string $paid, ?string $cashReceived = null): Charge
     {
         $service = Service::factory()->create(['name' => 'Curación', 'price' => '150.00', 'is_active' => true]);
         $consultation = Consultation::factory()->for(Pet::factory()->for(Owner::factory()))->create(['status' => 'cerrada', 'closed_at' => now()]);
@@ -272,7 +328,7 @@ class OwnerEmailsTest extends TestCase
         $this->post('/cobros', [
             'consultation_id' => $consultation->id,
             'items' => [['service_id' => $service->id, 'quantity' => 1]],
-            'payment' => ['method' => 'efectivo', 'amount' => $paid],
+            'payment' => array_filter(['method' => 'efectivo', 'amount' => $paid, 'cash_received' => $cashReceived]),
         ])->assertRedirect();
 
         return Charge::query()->where('consultation_id', $consultation->id)->sole();

@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { formatMoney } from '../utils/formatters';
 
 interface CashChangeCalculatorProps {
   /** Amount being charged in this payment, in bolivianos. */
   amountDue: number;
+  /** Cash handed over by the client, as typed. */
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
 }
 
 const toCents = (value: string | number): number => {
@@ -14,10 +18,9 @@ const toCents = (value: string | number): number => {
 
 /**
  * Helper for cash payments: the cashier types what the client handed over and sees the change
- * to give back (or how much is missing). Display only; nothing is stored.
+ * to give back (or how much is missing). The value is sent with the payment and printed on the receipt.
  */
-export function CashChangeCalculator({ amountDue }: CashChangeCalculatorProps) {
-  const [tendered, setTendered] = useState('');
+export function CashChangeCalculator({ amountDue, value: tendered, onChange, error }: CashChangeCalculatorProps) {
   const dueCents = toCents(amountDue);
   const tenderedCents = toCents(tendered);
   const hasTendered = tendered.trim() !== '' && tenderedCents > 0;
@@ -33,10 +36,11 @@ export function CashChangeCalculator({ amountDue }: CashChangeCalculatorProps) {
           min="0"
           inputMode="decimal"
           value={tendered}
-          onChange={(event) => setTendered(event.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder="Opcional"
           className="mt-1.5 w-full rounded-lg bg-surface-container-low px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
         />
+        {error && <span className="mt-1 block text-[11px] font-semibold text-error">{error}</span>}
       </label>
       <div
         aria-live="polite"

@@ -22,7 +22,9 @@ class ChargeData
             'total' => $charge->total, 'paid_total' => $charge->paid_total, 'balance' => $charge->balance,
             'payment_status' => $consultation->payment_status->value, 'payment_status_label' => $consultation->payment_status->label(),
             'payments' => $charge->payments->map(fn ($payment): array => ['id' => $payment->id, 'method' => $payment->method->value,
-                'method_label' => $payment->method->label(), 'amount' => $payment->amount, 'paid_at' => $payment->paid_at?->toIso8601String(),
+                'method_label' => $payment->method->label(), 'amount' => $payment->amount, 'cash_received' => $payment->cash_received,
+                'change' => $payment->cash_received === null ? null : number_format(((int) round((float) $payment->cash_received * 100) - (int) round((float) $payment->amount * 100)) / 100, 2, '.', ''),
+                'paid_at' => $payment->paid_at?->toIso8601String(),
                 'receptionist' => ['id' => $payment->receptionist->id, 'name' => $payment->receptionist->name]])->all(),
             'created_at' => $charge->created_at?->toIso8601String(), 'receipt_url' => route('charges.receipt', $charge)];
     }

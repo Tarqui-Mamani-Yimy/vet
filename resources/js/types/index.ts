@@ -551,6 +551,8 @@ export interface ChargePayment {
   method: string;
   method_label: string;
   amount: string;
+  cash_received?: string | null;
+  change?: string | null;
   paid_at: string;
   receptionist: {
     id: number;

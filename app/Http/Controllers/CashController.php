@@ -157,18 +157,20 @@ class CashController extends Controller
 
     public function charge(Request $request, ChargeService $service, AuditLogger $audit): RedirectResponse
     {
-        $data = $request->validate(['consultation_id' => ['required', 'exists:consultations,id'], 'items' => ['required', 'array', 'min:1'], 'items.*.service_id' => ['required', 'exists:services,id'], 'items.*.quantity' => ['required', 'integer', 'min:1'], 'discount_amount' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'], 'discount_reason' => ['required_with:discount_amount', 'nullable', 'string', 'max:255'], 'admin_username' => ['required_with:discount_amount', 'nullable', 'string'], 'admin_password' => ['required_with:discount_amount', 'nullable', 'string'], 'payment.method' => ['required', 'in:efectivo,qr,tarjeta,transferencia'], 'payment.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2']]);
+        $data = $request->validate(['consultation_id' => ['required', 'exists:consultations,id'], 'items' => ['required', 'array', 'min:1'], 'items.*.service_id' => ['required', 'exists:services,id'], 'items.*.quantity' => ['required', 'integer', 'min:1'], 'discount_amount' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'], 'discount_reason' => ['required_with:discount_amount', 'nullable', 'string', 'max:255'], 'admin_username' => ['required_with:discount_amount', 'nullable', 'string'], 'admin_password' => ['required_with:discount_amount', 'nullable', 'string'], 'payment.method' => ['required', 'in:efectivo,qr,tarjeta,transferencia'], 'payment.amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'], 'payment.cash_received' => ['nullable', 'numeric', 'decimal:0,2']]);
         $charge = $service->create($data, $request->user(), $audit);
+        $email = $this->queueReceipt($request, $charge, $audit);
 
-        return to_route('charges.receipt', $charge);
+        return to_route('charges.receipt', $charge)->with('success', "Cobro registrado. Se envió el comprobante a {$email}.");
     }
 
     public function payment(Request $request, Charge $charge, ChargeService $service, AuditLogger $audit): RedirectResponse
     {
-        $data = $request->validate(['method' => ['required', 'in:efectivo,qr,tarjeta,transferencia'], 'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2']]);
+        $data = $request->validate(['method' => ['required', 'in:efectivo,qr,tarjeta,transferencia'], 'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'], 'cash_received' => ['nullable', 'numeric', 'decimal:0,2']]);
         $charge = $service->addPayment($charge, $data, $request->user(), $audit);
+        $email = $this->queueReceipt($request, $charge, $audit);
 
-        return to_route('charges.receipt', $charge);
+        return to_route('charges.receipt', $charge)->with('success', "Pago registrado. Se envió el comprobante a {$email}.");
     }
 
     public function receipt(Charge $charge): Response
@@ -178,14 +180,23 @@ class CashController extends Controller
 
     public function emailReceipt(Request $request, Charge $charge, AuditLogger $audit): RedirectResponse
     {
-        $email = $charge->loadMissing('consultation.pet.owner')->consultation->pet->owner->email;
+        $email = $this->queueReceipt($request, $charge, $audit);
 
+        return back()->with('success', "Se envió el comprobante a {$email}.");
+    }
+
+    /**
+     * Queues the receipt to the pet owner and audits it; returns the address used.
+     */
+    private function queueReceipt(Request $request, Charge $charge, AuditLogger $audit): string
+    {
+        $email = $charge->loadMissing('consultation.pet.owner')->consultation->pet->owner->email;
         Mail::to($email)->queue(new ReceiptMail($charge));
         $audit->log($request->user(), 'caja', AuditAction::ReceiptEmailed, 'Envió el comprobante al propietario por correo.', newValues: [
             'charge_id' => $charge->id, 'email' => $email,
         ]);
 
-        return back()->with('success', "Se envió el comprobante a {$email}.");
+        return $email;
     }
 
     public function exchange(Request $request, ExchangeRateService $rates): Response

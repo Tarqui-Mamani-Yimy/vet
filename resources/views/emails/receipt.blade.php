@@ -30,6 +30,12 @@
                 <td style="padding:4px 0;color:#3e4947;">{{ \Illuminate\Support\Carbon::parse($payment['paid_at'])->format('d/m/Y H:i') }} · {{ $payment['method_label'] }}</td>
                 <td align="right" style="padding:4px 0;">{{ $money($payment['amount']) }}</td>
             </tr>
+            @if ($payment['cash_received'] !== null)
+                <tr>
+                    <td style="padding:0 0 4px 12px;font-size:13px;color:#6e7977;">Recibido {{ $money($payment['cash_received']) }} · Cambio</td>
+                    <td align="right" style="padding:0 0 4px;font-size:13px;color:#6e7977;">{{ $money($payment['change']) }}</td>
+                </tr>
+            @endif
         @endforeach
         <tr>
             <td style="padding:8px 0 0;font-weight:bold;border-top:1px solid #dee8ff;">{{ (float) $receipt['balance'] > 0 ? 'Saldo pendiente' : 'Pagado en su totalidad' }}</td>

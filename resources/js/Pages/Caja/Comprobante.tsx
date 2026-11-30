@@ -238,6 +238,11 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
                       </td>
                       <td className="p-2.5 font-semibold text-on-surface print:text-black">
                         {p.method_label}
+                        {p.cash_received && (
+                          <span className="block text-[11px] font-normal text-on-surface-variant print:text-neutral-700">
+                            Recibido {formatMoney(p.cash_received)} · Cambio {formatMoney(p.change ?? '0')}
+                          </span>
+                        )}
                       </td>
                       <td className="p-2.5 text-on-surface-variant print:text-neutral-700">
                         {p.receptionist.name}
