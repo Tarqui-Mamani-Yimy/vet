@@ -126,6 +126,7 @@ Route::middleware('auth')->group(function () {
 
         Route::middleware('role:administrador,veterinario,recepcionista')->group(function () {
             Route::get('/tratamientos/{treatment}/receta', [PrescriptionController::class, 'show'])->name('prescriptions.show');
+            Route::post('/tratamientos/{treatment}/receta/enviar', [PrescriptionController::class, 'email'])->name('prescriptions.email');
             Route::get('/mascotas/{pet}/recetas', [PrescriptionController::class, 'index'])->name('prescriptions.index');
             Route::get('/vacunas/pendientes', [PendingVaccinationController::class, 'index'])->name('vaccinations.pending');
             Route::get('/mascotas/{pet}/carnet-vacunas', [VaccinationController::class, 'card'])->name('vaccinations.card');

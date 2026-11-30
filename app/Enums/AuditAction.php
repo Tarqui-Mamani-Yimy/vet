@@ -45,6 +45,7 @@ enum AuditAction: string
     case AllergyOverride = 'allergy_override';
     case VaccinationApplied = 'vaccination_applied';
     case VaccineIntervalMissing = 'vaccine_interval_missing';
+    case PrescriptionEmailed = 'prescription_emailed';
 
     case CashOpened = 'cash_opened';
     case CashClosed = 'cash_closed';
@@ -93,6 +94,7 @@ enum AuditAction: string
             self::AllergyOverride => 'Prescripción pese a alergia',
             self::VaccinationApplied => 'Vacuna aplicada',
             self::VaccineIntervalMissing => 'Vacuna sin intervalo definido',
+            self::PrescriptionEmailed => 'Receta enviada al propietario',
             self::CashOpened => 'Apertura de caja',
             self::CashClosed => 'Cierre de caja',
             self::ChargeCreated => 'Cobro registrado',
