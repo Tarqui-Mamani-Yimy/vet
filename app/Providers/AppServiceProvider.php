@@ -7,9 +7,12 @@ use App\Services\AuditLogger;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('brevo', fn () => (new BrevoTransportFactory(
+            client: $this->app->bound('brevo.http_client') ? $this->app->make('brevo.http_client') : null,
+        ))->create(new Dsn('brevo+api', 'default', (string) config('services.brevo.key'))));
+
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)
             ->by(Str::lower((string) $request->input('username')).'|'.$request->ip())
             ->response(fn (Request $request, array $headers): RedirectResponse => $this->throttledValidationResponse(
