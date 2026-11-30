@@ -114,7 +114,7 @@ Estos requerimientos fueron identificados como necesidades comunes para todos lo
 | RU-SIS-05 | Necesitamos que el sistema sea sencillo de aprender para todo el personal. | ENT, CLI | Debe | Los usuarios realizan las tareas principales tras una capacitación básica. |
 | RU-SIS-06 | Necesitamos que pantallas, mensajes y reportes estén en español y sean claros. | ENT, PRO | Debe | Todo el contenido del sistema utiliza un lenguaje comprensible para el personal. |
 | RU-SIS-07 | Necesitamos que el sistema pueda ampliarse con nuevos módulos en el futuro. | CLI, PRO | Debería | Se pueden incorporar funciones nuevas sin reconstruir la arquitectura. |
-| RU-SIS-08 | Necesitamos poder cambiar nuestra contraseña y recuperarla si la olvidamos. | PRO, VAL | Debe | El usuario cambia su contraseña desde su perfil y la recupera con un código temporal enviado a su correo registrado. |
+| RU-SIS-08 | Necesitamos poder cambiar nuestra contraseña y recuperarla si la olvidamos. | PRO, VAL | Debe | El usuario cambia su contraseña desde su perfil y la recupera con un enlace temporal enviado a su correo registrado. |
 
 ## **8\. Necesidades Excluidas de la Primera Versión**
 
@@ -147,7 +147,7 @@ Las siguientes reglas fueron confirmadas durante la reunión como condiciones qu
 | RN-11 | Solo se pueden registrar cobros si el recepcionista tiene una caja abierta, y cada recepcionista puede tener una sola caja abierta a la vez. |
 | RN-12 | Al cerrar la caja, el sistema compara el efectivo contado con el esperado (monto inicial más cobros en efectivo); toda diferencia debe justificarse y una caja cerrada no puede reabrirse ni modificarse. |
 | RN-13 | Los archivos adjuntos solo pueden ser PDF, JPG o PNG de hasta 10 MB; un adjunto no se elimina, solo puede anularse indicando el motivo. |
-| RN-14 | La contraseña debe tener al menos 8 caracteres, con letras y números; el código de recuperación es de un solo uso y vence a los 15 minutos. |
+| RN-14 | La contraseña debe tener al menos 8 caracteres, con letras y números; el enlace de recuperación es de un solo uso y vence a los 15 minutos. |
 
 ## **10\. Matriz de Trazabilidad Inicial**
 
@@ -205,7 +205,7 @@ La presente sección especifica los casos de uso del Sistema de Gestión Integra
 
 Los requerimientos funcionales referenciados en cada caso de uso se definen a continuación:
 
-RF-01: El sistema debe autenticar a los usuarios con usuario y contraseña, verificar que la cuenta esté activa y habilitar solo las funciones de su rol.
+RF-01: El sistema debe autenticar a los usuarios con su nombre de usuario o correo registrado y su contraseña, verificar que la cuenta esté activa y habilitar solo las funciones de su rol.
 
 RF-02: El sistema debe permitir crear, modificar, activar y desactivar cuentas de usuario y asignarles un rol.
 
@@ -263,7 +263,7 @@ RF-28: El sistema debe permitir cerrar la caja calculando los totales por métod
 
 RF-29: El sistema debe mostrar el historial de peso del paciente en una tabla y un gráfico de evolución.
 
-RF-30: El sistema debe permitir a los usuarios cambiar su contraseña y recuperarla mediante un código temporal enviado a su correo registrado.
+RF-30: El sistema debe permitir a los usuarios cambiar su contraseña y recuperarla mediante un enlace temporal enviado a su correo registrado.
 
 Los casos de uso se derivan de los requerimientos de usuario elaborados durante la reunión con los clientes. Por ello, cada caso de uso se relaciona con:
 
@@ -312,7 +312,7 @@ Se aplican las reglas de negocio identificadas en el Acta de Reunión Inicial:
 | RN-11 | Solo se pueden registrar cobros si el recepcionista tiene una caja abierta, y cada recepcionista puede tener una sola caja abierta a la vez. |
 | RN-12 | Al cerrar la caja, el sistema compara el efectivo contado con el esperado (monto inicial más cobros en efectivo); toda diferencia debe justificarse y una caja cerrada no puede reabrirse ni modificarse. |
 | RN-13 | Los archivos adjuntos solo pueden ser PDF, JPG o PNG de hasta 10 MB; un adjunto no se elimina, solo puede anularse indicando el motivo. |
-| RN-14 | La contraseña debe tener al menos 8 caracteres, con letras y números; el código de recuperación es de un solo uso y vence a los 15 minutos. |
+| RN-14 | La contraseña debe tener al menos 8 caracteres, con letras y números; el enlace de recuperación es de un solo uso y vence a los 15 minutos. |
 
 ## **4\. Catálogo General de Casos de Uso**
 
@@ -402,7 +402,7 @@ Algunos casos de uso reutilizan operaciones comunes:
 
 2\. El sistema muestra el formulario de inicio de sesión.
 
-3\. El usuario introduce su nombre de usuario y contraseña.
+3\. El usuario introduce su nombre de usuario o correo registrado y su contraseña.
 
 4\. El sistema verifica las credenciales en la base de datos.
 
@@ -1699,7 +1699,7 @@ Flujo alternativo B: Panel de indicadores
 | **Módulo** | Seguridad |
 | **Actor principal** | Todos los usuarios |
 | **Actores secundarios** | Administrador |
-| **Descripción** | Permite a cada usuario cambiar su contraseña y recuperarla si la olvidó, mediante un código temporal enviado a su correo registrado. |
+| **Descripción** | Permite a cada usuario cambiar su contraseña y recuperarla si la olvidó, mediante un enlace temporal enviado a su correo registrado. |
 | **Requerimientos de usuario** | RU-SIS-08 |
 | **Requerimientos funcionales relacionados** | RF-30 |
 | **Reglas de negocio** | RN-14 |
@@ -1714,11 +1714,11 @@ Flujo alternativo B: Panel de indicadores
 
 2\. El usuario ingresa su nombre de usuario o correo registrado.
 
-3\. El sistema envía un código de verificación de un solo uso al correo registrado.
+3\. El sistema envía al correo registrado un enlace de recuperación de un solo uso.
 
-4\. El usuario ingresa el código y escribe la nueva contraseña dos veces.
+4\. El usuario abre el enlace, que lo lleva a la página de nueva contraseña, y la escribe dos veces.
 
-5\. El sistema valida el código y la contraseña (RN-14).
+5\. El sistema valida el enlace y la contraseña (RN-14).
 
 6\. El sistema actualiza la contraseña, registra la operación en la bitácora y muestra el inicio de sesión.
 
@@ -1738,11 +1738,11 @@ Flujo alternativo B: Panel de indicadores
 
 3\. El sistema obliga al usuario a cambiarla en su siguiente inicio de sesión.
 
-**Flujo de excepción E1: Código vencido o incorrecto**
+**Flujo de excepción E1: Enlace vencido o incorrecto**
 
-1\. El sistema detecta que el código es incorrecto, ya fue usado o pasaron más de 15 minutos.
+1\. El sistema detecta que el enlace es incorrecto, ya fue usado o pasaron más de 15 minutos.
 
-2\. El sistema rechaza el código y permite solicitar uno nuevo.
+2\. El sistema rechaza el enlace y permite solicitar uno nuevo.
 
 
 

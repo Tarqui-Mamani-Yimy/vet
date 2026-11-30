@@ -52,11 +52,11 @@ class AppServiceProvider extends ServiceProvider
             )));
 
         RateLimiter::for('password-reset', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by(Str::lower((string) $request->input('login')).'|'.$request->ip())
+            ->by((string) $request->input('recovery').'|'.$request->ip())
             ->response(fn (Request $request, array $headers): RedirectResponse => $this->throttledValidationResponse(
                 $request,
                 $headers,
-                'code',
+                'token',
             )));
     }
 

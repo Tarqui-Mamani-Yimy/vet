@@ -5,21 +5,48 @@ import { FlashToast } from '../../Components/FlashToast';
 export default function ForgotPassword() {
   const form = useForm({ login: '' });
 
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    form.post('/password/forgot', { preserveScroll: true });
+  };
+
   return (
     <>
       <Head title="Recuperar contraseña" />
-      <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
-        <section className="w-full max-w-md rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-8 shadow-xl">
-          <h1 className="font-headline-lg text-headline-lg text-on-surface">Recuperar contraseña</h1>
-          <p className="mt-2 text-sm text-on-surface-variant">Ingresa tu usuario o correo registrado para recibir un código.</p>
-          <form onSubmit={(event) => { event.preventDefault(); form.post('/password/forgot'); }} className="mt-6 space-y-5">
-            <label className="block text-sm font-semibold text-on-surface-variant">
-              Usuario o correo
-              <input value={form.data.login} onChange={(event) => form.setData('login', event.target.value)} className="mt-1.5 w-full rounded-lg bg-surface-container-low px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-            </label>
-            <button disabled={form.processing} className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-on-primary">Enviar código</button>
+      <main className="flex min-h-screen items-center justify-center bg-surface px-5 py-10 text-on-surface selection:bg-primary-fixed selection:text-on-primary-fixed">
+        <section className="w-full max-w-[440px]">
+          <h1 className="text-[2rem] font-extrabold leading-tight tracking-[-0.02em]">Recuperar contraseña</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-on-surface-variant">
+            Escribe tu usuario o el correo registrado. Te enviaremos un enlace para crear una contraseña nueva; vence en 15 minutos y sirve una sola vez.
+          </p>
+          <form onSubmit={submit} noValidate className="mt-6 grid gap-5">
+            <div className="grid gap-2">
+              <label htmlFor="forgot-login" className="text-sm font-semibold text-on-surface-variant">Usuario o correo</label>
+              <input
+                id="forgot-login"
+                name="login"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                value={form.data.login}
+                onChange={(event) => form.setData('login', event.target.value)}
+                aria-describedby={form.errors.login ? 'forgot-error' : undefined}
+                className="h-[52px] rounded-xl border-[1.5px] border-outline-variant bg-surface-container-lowest px-4 text-base font-medium text-on-surface caret-primary focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15"
+              />
+            </div>
+            {form.errors.login && (
+              <p id="forgot-error" role="alert" className="rounded-xl bg-error-container px-4 py-3 text-sm font-medium text-on-error-container">{form.errors.login}</p>
+            )}
+            <button
+              type="submit"
+              disabled={form.processing}
+              className="h-[52px] rounded-xl bg-primary text-base font-bold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-wait disabled:opacity-70"
+            >
+              {form.processing ? 'Enviando…' : 'Enviar enlace'}
+            </button>
           </form>
-          <Link href="/login" className="mt-6 block text-center text-sm font-semibold text-primary hover:underline">Volver al inicio de sesión</Link>
+          <Link href="/login" className="mt-6 inline-block text-sm font-bold text-primary underline-offset-4 hover:underline">Volver al inicio de sesión</Link>
         </section>
       </main>
       <FlashToast />

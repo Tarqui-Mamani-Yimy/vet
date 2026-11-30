@@ -29,7 +29,7 @@ class AuthenticationController extends Controller
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        $user = User::query()->where('username', $validated['username'])->first();
+        $user = User::query()->matchingLogin($validated['username'])->first();
         if ($user !== null && ! $user->is_active) {
             $auditLogger->log($user, 'auth', AuditAction::LoginDeactivated, 'Intento de inicio de sesión de cuenta desactivada.');
 

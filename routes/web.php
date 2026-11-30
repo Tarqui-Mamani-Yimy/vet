@@ -23,14 +23,15 @@ use App\Http\Controllers\TreatmentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VaccinationController;
 use App\Http\Controllers\VaccineCatalogController;
+use App\Jobs\SendPasswordResetLink;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticationController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticationController::class, 'store'])->middleware('throttle:login')->name('login.store');
     Route::get('/password/forgot', [PasswordRecoveryController::class, 'create'])->name('password.forgot');
-    Route::post('/password/forgot', [PasswordRecoveryController::class, 'sendCode'])->middleware('throttle:password-forgot')->name('password.forgot.send');
-    Route::get('/password/reset', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
+    Route::post('/password/forgot', [PasswordRecoveryController::class, 'sendLink'])->middleware('throttle:password-forgot')->name('password.forgot.send');
+    Route::get('/password/reset/{recovery}/{token}', [PasswordRecoveryController::class, 'edit'])->where('recovery', '[0-9]{1,18}')->where('token', '[A-Za-z0-9]{'.SendPasswordResetLink::TOKEN_LENGTH.'}')->name('password.reset');
     Route::post('/password/reset', [PasswordRecoveryController::class, 'reset'])->middleware('throttle:password-reset')->name('password.reset.update');
 });
 

@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\AuditAction;
 use App\Enums\Role;
-use App\Jobs\SendPasswordRecoveryCode;
-use App\Mail\PasswordResetCodeMail;
+use App\Jobs\SendPasswordResetLink;
+use App\Mail\PasswordResetLinkMail;
 use App\Models\AuditLog;
 use App\Models\PasswordRecoveryCode;
 use App\Models\User;
@@ -34,6 +34,43 @@ class SecurityBackendTest extends TestCase
             'module' => 'auth',
             'action' => 'login_failed',
         ]);
+    }
+
+    public function test_login_accepts_the_email_in_any_case_as_well_as_the_username(): void
+    {
+        $user = $this->makeUser(['email' => 'Doctora.Vet@Example.test']);
+
+        $this->post('/login', ['username' => 'doctora.vet@example.TEST', 'password' => 'password123'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+        $this->post('/logout');
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password123'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_prefers_the_username_when_it_equals_another_users_email(): void
+    {
+        $this->makeUser(['email' => 'Shared@Example.test', 'password' => 'emailpass1']);
+        $usernameOwner = $this->makeUser(['username' => 'shared@example.test', 'password' => 'usernamepass1']);
+
+        $this->post('/login', ['username' => 'shared@example.test', 'password' => 'usernamepass1'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($usernameOwner);
+    }
+
+    public function test_reset_link_with_an_oversized_id_or_malformed_token_is_not_found(): void
+    {
+        $this->get('/password/reset/99999999999999999999/'.str_repeat('a', 64))->assertNotFound();
+        $this->get('/password/reset/1/short-token')->assertNotFound();
+    }
+
+    public function test_login_with_email_and_wrong_password_is_rejected_and_audited(): void
+    {
+        $user = $this->makeUser();
+
+        $this->post('/login', ['username' => $user->email, 'password' => 'wrong-password'])
+            ->assertSessionHasErrors(['username' => 'Usuario o contraseña incorrectos']);
+        $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $user->id, 'action' => 'login_failed']);
     }
 
     public function test_login_rejects_and_audits_deactivated_accounts(): void
@@ -102,51 +139,51 @@ class SecurityBackendTest extends TestCase
         $log->delete();
     }
 
-    public function test_password_recovery_code_is_hashed_expires_after_fifteen_minutes_and_is_single_use(): void
+    public function test_password_reset_link_is_hashed_opens_the_reset_page_expires_after_fifteen_minutes_and_is_single_use(): void
     {
         Mail::fake();
         $user = $this->makeUser();
-        $this->post('/password/forgot', ['login' => $user->username])->assertRedirect();
-        $code = null;
-        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$code): bool {
-            $code = $mail->code;
+        $this->post('/password/forgot', ['login' => $user->email])
+            ->assertRedirect('/password/forgot')
+            ->assertSessionHas('success', 'Si existe una cuenta activa, enviaremos un enlace de recuperación al correo registrado.');
+        [$recoveryId, $token] = $this->sentResetLink($user);
+        $this->assertSame(64, strlen($token));
+        $this->assertDatabaseMissing('password_recovery_codes', ['code_hash' => $token]);
 
-            return true;
-        });
-        $this->assertNotNull($code);
-        $code = (string) $code;
-        $this->assertDatabaseMissing('password_recovery_codes', ['code_hash' => $code]);
+        $this->get("/password/reset/{$recoveryId}/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/ResetPassword')->where('valid', true)->where('recovery', $recoveryId)->where('token', $token));
 
         $this->post('/password/reset', [
-            'login' => $user->username, 'code' => $code, 'password' => 'newpass123',
-            'password_confirmation' => 'newpass123',
-        ])->assertRedirect('/login');
+            'recovery' => $recoveryId, 'token' => $token, 'password' => 'newpass123', 'password_confirmation' => 'newpass123',
+        ])->assertRedirect('/login')->assertSessionHas('success', 'La contraseña se actualizó correctamente.');
         $this->assertTrue(Hash::check('newpass123', $user->fresh()->password));
-        $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $user->id, 'module' => 'auth', 'action' => 'password_reset',
-        ]);
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $user->id, 'module' => 'auth', 'action' => 'password_reset']);
 
+        $this->get("/password/reset/{$recoveryId}/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('valid', false));
         $this->post('/password/reset', [
-            'login' => $user->username, 'code' => $code, 'password' => 'otherpass123',
-            'password_confirmation' => 'otherpass123',
-        ])->assertSessionHasErrors('code');
+            'recovery' => $recoveryId, 'token' => $token, 'password' => 'otherpass123', 'password_confirmation' => 'otherpass123',
+        ])->assertSessionHasErrors(['token' => 'El enlace es inválido o venció. Solicita uno nuevo.']);
 
         $this->post('/password/forgot', ['login' => $user->username]);
-        $newCode = null;
-        Mail::assertSent(PasswordResetCodeMail::class, function (PasswordResetCodeMail $mail) use (&$newCode, $code): bool {
-            if ($mail->code === $code) {
-                return false;
-            }
-
-            $newCode = $mail->code;
-
-            return true;
-        });
+        [$newRecoveryId, $newToken] = $this->sentResetLink($user, $recoveryId);
         $this->travel(16)->minutes();
+        $this->get("/password/reset/{$newRecoveryId}/{$newToken}")->assertInertia(fn (Assert $page) => $page->where('valid', false));
         $this->post('/password/reset', [
-            'login' => $user->username, 'code' => $newCode, 'password' => 'lastpass123',
-            'password_confirmation' => 'lastpass123',
-        ])->assertSessionHasErrors('code');
+            'recovery' => $newRecoveryId, 'token' => $newToken, 'password' => 'lastpass123', 'password_confirmation' => 'lastpass123',
+        ])->assertSessionHasErrors('token');
+        $this->assertTrue(Hash::check('newpass123', $user->fresh()->password));
+    }
+
+    public function test_reset_link_page_rejects_a_wrong_token_without_exposing_it(): void
+    {
+        Mail::fake();
+        $user = $this->makeUser();
+        $this->post('/password/forgot', ['login' => $user->username]);
+        [$recoveryId] = $this->sentResetLink($user);
+
+        $this->get("/password/reset/{$recoveryId}/".str_repeat('a', 64))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('valid', false)->where('token', null)->where('recovery', null));
+        $this->get('/password/reset/999999/'.str_repeat('a', 64))->assertOk()->assertInertia(fn (Assert $page) => $page->where('valid', false));
     }
 
     public function test_login_returns_a_spanish_validation_error_and_audits_a_sixth_attempt(): void
@@ -173,8 +210,8 @@ class SecurityBackendTest extends TestCase
     {
         $user = $this->makeUser();
         $payload = [
-            'login' => $user->username,
-            'code' => '000000',
+            'recovery' => 1,
+            'token' => str_repeat('a', 64),
             'password' => 'newpass123',
             'password_confirmation' => 'newpass123',
         ];
@@ -184,8 +221,8 @@ class SecurityBackendTest extends TestCase
         }
 
         $response = $this->post('/password/reset', $payload);
-        $response->assertSessionHasErrors('code');
-        $message = $response->getSession()->get('errors')->first('code');
+        $response->assertSessionHasErrors('token');
+        $message = $response->getSession()->get('errors')->first('token');
         $this->assertMatchesRegularExpression(
             '/^Demasiados intentos\. Intentá nuevamente en \d+ segundos\.$/',
             $message,
@@ -194,39 +231,41 @@ class SecurityBackendTest extends TestCase
         $this->assertSame((int) $response->headers->get('Retry-After'), (int) $matches[1]);
     }
 
-    public function test_five_wrong_recovery_codes_invalidate_the_users_active_codes(): void
+    public function test_five_wrong_tokens_invalidate_the_reset_link(): void
     {
         $user = $this->makeUser();
-        PasswordRecoveryCode::query()->create([
+        $recovery = PasswordRecoveryCode::query()->create([
             'user_id' => $user->id,
-            'code_hash' => Hash::make('123456'),
+            'code_hash' => Hash::make(str_repeat('b', 64)),
             'expires_at' => now()->addMinutes(15),
         ]);
         $payload = [
-            'login' => $user->username,
-            'code' => '000000',
+            'recovery' => $recovery->id,
+            'token' => str_repeat('a', 64),
             'password' => 'newpass123',
             'password_confirmation' => 'newpass123',
         ];
 
         foreach (range(1, 5) as $attempt) {
-            $this->post('/password/reset', $payload)->assertSessionHasErrors('code');
+            $this->post('/password/reset', $payload)->assertSessionHasErrors('token');
         }
 
-        $this->assertNotNull(PasswordRecoveryCode::query()->firstOrFail()->fresh()->used_at);
+        $this->assertNotNull($recovery->fresh()->used_at);
+        $this->post('/password/reset', [...$payload, 'token' => str_repeat('b', 64)]);
+        $this->assertFalse(Hash::check('newpass123', $user->fresh()->password));
     }
 
     public function test_forgot_password_dispatches_the_same_job_for_known_and_unknown_logins(): void
     {
         Queue::fake();
         $user = $this->makeUser();
-        $message = 'Si existe una cuenta activa, enviaremos un código de recuperación al correo registrado.';
+        $message = 'Si existe una cuenta activa, enviaremos un enlace de recuperación al correo registrado.';
 
         $this->post('/password/forgot', ['login' => $user->username])->assertSessionHas('success', $message);
         $this->post('/password/forgot', ['login' => 'unknown-login'])->assertSessionHas('success', $message);
 
-        Queue::assertPushed(SendPasswordRecoveryCode::class, fn (SendPasswordRecoveryCode $job): bool => $job->login === $user->username);
-        Queue::assertPushed(SendPasswordRecoveryCode::class, fn (SendPasswordRecoveryCode $job): bool => $job->login === 'unknown-login');
+        Queue::assertPushed(SendPasswordResetLink::class, fn (SendPasswordResetLink $job): bool => $job->login === $user->username);
+        Queue::assertPushed(SendPasswordResetLink::class, fn (SendPasswordResetLink $job): bool => $job->login === 'unknown-login');
     }
 
     public function test_forgot_password_is_throttled_after_three_requests(): void
@@ -245,17 +284,18 @@ class SecurityBackendTest extends TestCase
         );
     }
 
-    public function test_password_recovery_job_hashes_and_emails_codes_only_for_active_accounts(): void
+    public function test_password_reset_job_hashes_the_token_and_emails_the_link_only_for_active_accounts(): void
     {
         Mail::fake();
         $this->freezeTime();
         $user = $this->makeUser();
 
-        (new SendPasswordRecoveryCode($user->username))->handle();
+        (new SendPasswordResetLink($user->email))->handle();
 
         $recoveryCode = PasswordRecoveryCode::query()->where('user_id', $user->id)->firstOrFail();
-        Mail::assertSent(PasswordResetCodeMail::class, fn (PasswordResetCodeMail $mail): bool => $mail->hasTo($user->email) && Hash::check($mail->code, $recoveryCode->code_hash)
-        );
+        [$recoveryId, $token] = $this->sentResetLink($user);
+        $this->assertSame($recoveryCode->id, $recoveryId);
+        $this->assertTrue(Hash::check($token, $recoveryCode->code_hash));
         $this->assertEqualsWithDelta(
             now()->addMinutes(15)->timestamp,
             $recoveryCode->expires_at->timestamp,
@@ -263,10 +303,10 @@ class SecurityBackendTest extends TestCase
         );
 
         $inactiveUser = $this->makeUser(['is_active' => false]);
-        (new SendPasswordRecoveryCode($inactiveUser->username))->handle();
-        (new SendPasswordRecoveryCode('unknown-login'))->handle();
+        (new SendPasswordResetLink($inactiveUser->username))->handle();
+        (new SendPasswordResetLink('unknown-login'))->handle();
 
-        Mail::assertSentTimes(PasswordResetCodeMail::class, 1);
+        Mail::assertSentTimes(PasswordResetLinkMail::class, 1);
         $this->assertDatabaseMissing('password_recovery_codes', ['user_id' => $inactiveUser->id]);
     }
 
@@ -402,6 +442,26 @@ class SecurityBackendTest extends TestCase
             ->where('logs.data.0.action', 'cash_opened')
             ->where('logs.data.0.action_label', 'Apertura de caja')
         );
+    }
+
+    /**
+     * Extracts [recovery id, token] from the newest reset link mailed to the user.
+     *
+     * @return array{0: int, 1: string}
+     */
+    private function sentResetLink(User $user, ?int $exceptRecoveryId = null): array
+    {
+        $link = null;
+        Mail::assertSent(PasswordResetLinkMail::class, function (PasswordResetLinkMail $mail) use ($user, $exceptRecoveryId, &$link): bool {
+            if (! $mail->hasTo($user->email) || ! preg_match('#/password/reset/(\d+)/([A-Za-z0-9]+)$#', $mail->url, $matches) || (int) $matches[1] === $exceptRecoveryId) {
+                return false;
+            }
+            $link = [(int) $matches[1], $matches[2]];
+
+            return true;
+        });
+
+        return $link;
     }
 
     private function makeUser(array $attributes = []): User

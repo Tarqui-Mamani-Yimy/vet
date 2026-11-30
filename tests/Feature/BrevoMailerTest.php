@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PasswordResetCodeMail;
+use App\Mail\PasswordResetLinkMail;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -21,7 +21,7 @@ class BrevoMailerTest extends TestCase
         $this->assertSame('brevo+api://api.brevo.com', (string) $transport);
     }
 
-    public function test_password_reset_code_is_sent_through_brevo_api_with_the_api_key_header(): void
+    public function test_password_reset_link_is_sent_through_brevo_api_with_the_api_key_header(): void
     {
         config(['services.brevo.key' => 'test-brevo-key', 'mail.from.address' => 'clinic@example.test']);
         $requests = [];
@@ -31,7 +31,7 @@ class BrevoMailerTest extends TestCase
             return new MockResponse('{"messageId":"<id@brevo>"}', ['http_code' => 201]);
         }));
 
-        Mail::mailer('brevo')->to('owner@example.test')->send(new PasswordResetCodeMail('123456'));
+        Mail::mailer('brevo')->to('owner@example.test')->send(new PasswordResetLinkMail('http://localhost/password/reset/1/'.str_repeat('a', 64)));
 
         $this->assertCount(1, $requests);
         $this->assertSame('POST', $requests[0]['method']);

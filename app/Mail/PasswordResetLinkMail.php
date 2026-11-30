@@ -8,11 +8,11 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class PasswordResetCodeMail extends Mailable
+class PasswordResetLinkMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $code) {}
+    public function __construct(public readonly string $url) {}
 
     /**
      * Get the message envelope.
@@ -20,7 +20,7 @@ class PasswordResetCodeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Código para restablecer tu contraseña',
+            subject: 'Restablece tu contraseña de VetCare OS',
         );
     }
 
@@ -30,8 +30,8 @@ class PasswordResetCodeMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.password-reset-code',
-            with: ['code' => $this->code],
+            view: 'emails.password-reset-link',
+            with: ['url' => $this->url],
         );
     }
 }

@@ -88,11 +88,11 @@ export default function Login({ clinicName }: LoginProps) {
           <form onSubmit={submit} noValidate className="grid w-full max-w-[440px] gap-5">
             <div className="mb-1">
               <h1 className="text-[2rem] font-extrabold leading-tight tracking-[-0.02em]">Iniciar sesión</h1>
-              <p className="mt-2 text-[15px] text-on-surface-variant">Usa tu usuario personal del sistema.</p>
+              <p className="mt-2 text-[15px] text-on-surface-variant">Usa tu usuario o el correo registrado.</p>
             </div>
 
             <div className="grid gap-2">
-              <label htmlFor="login-username" className="text-sm font-semibold text-on-surface-variant">Usuario</label>
+              <label htmlFor="login-username" className="text-sm font-semibold text-on-surface-variant">Usuario o correo</label>
               <input
                 id="login-username"
                 name="username"
