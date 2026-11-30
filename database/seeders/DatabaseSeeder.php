@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call(MedicationCatalogSeeder::class);
         $this->call(VaccineCatalogSeeder::class);
         $this->call(ServiceCatalogSeeder::class);
+        $this->call(DemoDataSeeder::class);
 
         User::factory()->create([
             'name' => 'Test User',
