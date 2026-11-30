@@ -1,6 +1,7 @@
-import React from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../Components/SecurityLayout';
+import { WalkInModal } from '../Components/WalkInModal';
 import { Appointment, PageProps } from '../types';
 
 interface QueueItem extends Appointment {
@@ -11,22 +12,42 @@ interface QueueProps extends PageProps {
   queue: QueueItem[];
   vets: { id: number; name: string }[];
   filters: { vet_id: string | number | null };
+  canAddToQueue: boolean;
 }
 
-export default function Cola({ queue, vets, filters }: QueueProps) {
+export default function Cola({ queue, vets, filters, canAddToQueue }: QueueProps) {
   const { auth } = usePage<PageProps>().props;
   const isVet = auth.user?.role === 'veterinario';
+  const [showWalkIn, setShowWalkIn] = useState(false);
+  const walkInForm = useForm({ pet_id: 0, vet_id: Number(filters.vet_id || vets[0]?.id || 0), reason: '' });
+  const openWalkIn = () => {
+    walkInForm.reset();
+    walkInForm.setData('vet_id', Number(filters.vet_id || vets[0]?.id || 0));
+    setShowWalkIn(true);
+  };
 
   return (
     <SecurityLayout currentView="cola">
       <Head title="Cola de atención" />
       <div className="flex flex-col gap-space-lg">
-        <div>
-          <p className="font-label-md text-label-md font-bold uppercase tracking-wider text-secondary">
-            Citas y atención
-          </p>
-          <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">Cola de atención</h1>
-          <p className="mt-2 text-sm text-on-surface-variant">Pacientes ordenados por hora de llegada.</p>
+        <div className="flex flex-col justify-between gap-space-md sm:flex-row sm:items-end">
+          <div>
+            <p className="font-label-md text-label-md font-bold uppercase tracking-wider text-secondary">
+              Citas y atención
+            </p>
+            <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">Cola de atención</h1>
+            <p className="mt-2 text-sm text-on-surface-variant">Pacientes de hoy, ordenados por hora de llegada.</p>
+          </div>
+          {canAddToQueue && (
+            <button
+              type="button"
+              onClick={openWalkIn}
+              className="inline-flex items-center gap-1.5 self-start rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary sm:self-auto"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+              Agregar a la cola
+            </button>
+          )}
         </div>
 
         <div className="max-w-sm rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-5 shadow-xs">
@@ -74,7 +95,7 @@ export default function Cola({ queue, vets, filters }: QueueProps) {
                     <td className="p-4">{item.owner.full_name}</td>
                     <td className="p-4">{item.vet.name}</td>
                     <td className="p-4 text-xs text-on-surface-variant">
-                      {item.arrived_at ? new Date(item.arrived_at).toLocaleTimeString('es-ES') : '—'}
+                      {item.arrived_at ? new Date(item.arrived_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                     </td>
                     <td className="p-4">{item.arrived_at ? formatWait(item.arrived_at) : '—'}</td>
                     {isVet && (
@@ -102,6 +123,7 @@ export default function Cola({ queue, vets, filters }: QueueProps) {
           </div>
         </div>
       </div>
+      {showWalkIn && <WalkInModal form={walkInForm} vets={vets} onClose={() => setShowWalkIn(false)} />}
     </SecurityLayout>
   );
 }

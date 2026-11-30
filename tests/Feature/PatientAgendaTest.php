@@ -236,6 +236,21 @@ class PatientAgendaTest extends TestCase
         Appointment::query()->create($attributes);
     }
 
+    public function test_queue_lists_only_todays_waiting_patients_with_their_arrival_timestamp(): void
+    {
+        $this->travelTo('2026-06-10 10:00:00');
+        $today = $this->makeAppointment(['scheduled_date' => '2026-06-10', 'status' => 'en_espera', 'arrived_at' => '2026-06-10 09:40:00']);
+        $this->makeAppointment(['scheduled_date' => '2026-06-09', 'status' => 'en_espera', 'arrived_at' => '2026-06-09 16:00:00']);
+
+        $this->actingAs($this->makeUser(Role::Recepcionista))->get('/cola')->assertInertia(fn (Assert $page) => $page
+            ->has('queue', 1)
+            ->where('queue.0.id', $today->id)
+            ->where('queue.0.arrived_at', Carbon::parse('2026-06-10 09:40:00')->toIso8601String())
+            ->where('canAddToQueue', true)
+        );
+        $this->actingAs($this->makeUser(Role::Veterinario))->get('/cola')->assertInertia(fn (Assert $page) => $page->where('canAddToQueue', false));
+    }
+
     public function test_cancelling_an_appointment_requires_a_reason(): void
     {
         $appointment = $this->makeAppointment();
@@ -274,7 +289,7 @@ class PatientAgendaTest extends TestCase
     public function test_walk_in_is_added_at_the_end_of_the_assigned_vets_queue(): void
     {
         $vet = $this->makeUser(Role::Veterinario);
-        $appointment = $this->makeAppointment(['vet_id' => $vet->id]);
+        $appointment = $this->makeAppointment(['vet_id' => $vet->id, 'scheduled_date' => today()->toDateString()]);
         $appointment->update(['status' => 'en_espera', 'arrived_at' => now()->subMinute()]);
         $owner = Owner::factory()->create();
         $pet = Pet::factory()->for($owner)->create();
