@@ -74,11 +74,11 @@ class CashRegisterTest extends TestCase
     {
         $this->travelTo('2026-05-10 12:00:00');
         $cashier = $this->makeUser(Role::Recepcionista);
-        $this->actingAs($cashier)->post('/caja/abrir', ['opening_amount' => '0.00'])
+        $this->actingAs($cashier)->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => []]])
             ->assertSessionHasErrors(['confirm_zero' => 'Confirme la apertura sin efectivo inicial.']);
-        $this->post('/caja/abrir', ['opening_amount' => '0.00', 'confirm_zero' => true])->assertRedirect();
-        $this->post('/caja/abrir', ['opening_amount' => '50.00'])
-            ->assertSessionHasErrors(['opening_amount' => 'Ya tiene una caja abierta desde 10/05/2026 12:00.']);
+        $this->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => []], 'confirm_zero' => true])->assertRedirect();
+        $this->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => ['50' => 1]]])
+            ->assertSessionHasErrors(['counts' => 'Ya tiene una caja abierta desde 10/05/2026 12:00.']);
         $this->openCash($this->makeUser(Role::Recepcionista), '5.00');
         $this->assertDatabaseCount('cash_sessions', 2);
         $this->assertDatabaseHas('audit_logs', ['module' => 'caja', 'action' => 'cash_opened']);
@@ -168,15 +168,15 @@ class CashRegisterTest extends TestCase
         $this->actingAs($cashier)->post('/cobros', $this->chargeData($consultation->id, $serviceId, 30, [
             'payment' => ['method' => 'efectivo', 'amount' => '30.00'],
         ]))->assertRedirect();
-        $this->post('/caja/cerrar', ['counted_cash' => '60.00'])
+        $this->post('/caja/cerrar', ['counts' => ['BOB' => ['50' => 1, '10' => 1]]])
             ->assertSessionHasErrors(['justification' => 'Justifique la diferencia para cerrar la caja.']);
-        $this->post('/caja/cerrar', ['counted_cash' => '49.00', 'justification' => 'Diferencia de un boliviano'])->assertRedirect();
+        $this->post('/caja/cerrar', ['counts' => ['BOB' => ['20' => 2, '5' => 1, '2' => 2]], 'justification' => 'Diferencia de un boliviano'])->assertRedirect();
         $sessionId = $this->latestId('cash_sessions');
         $this->assertDatabaseHas('cash_sessions', [
             'id' => $sessionId, 'status' => 'cerrada', 'opening_amount' => '20.00',
             'cash_payments_total' => '30.00', 'expected_cash' => '50.00', 'counted_cash' => '49.00', 'difference' => '-1.00',
         ]);
-        $this->post('/caja/cerrar', ['counted_cash' => '50.00'])->assertSessionHasErrors('cash');
+        $this->post('/caja/cerrar', ['counts' => ['BOB' => ['50' => 1]]])->assertSessionHasErrors('cash');
         $this->assertDatabaseHas('audit_logs', ['module' => 'caja', 'action' => 'cash_closed']);
     }
 
@@ -206,7 +206,7 @@ class CashRegisterTest extends TestCase
         $chargeId = $this->latestId('charges');
         $this->get('/cobros/'.$chargeId.'/comprobante')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Caja/Comprobante')->has('clinic.name')->where('charge.id', $chargeId)->has('charge.items.0.unit_price')->has('issued_at'));
-        $this->post('/caja/cerrar', ['counted_cash' => '100.00'])->assertRedirect();
+        $this->post('/caja/cerrar', ['counts' => ['BOB' => ['100' => 1]]])->assertRedirect();
         $sessionId = $this->latestId('cash_sessions');
         $this->get('/caja/'.$sessionId)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Caja/Cierre')->has('clinic.name')->where('session.id', $sessionId)->has('session.totals_by_method', 4)->has('charges', 1));
@@ -295,9 +295,30 @@ class CashRegisterTest extends TestCase
     private function openCash(User $cashier, string $amount = '0.00'): void
     {
         $this->actingAs($cashier)->post('/caja/abrir', [
-            'opening_amount' => $amount,
+            'currencies' => ['BOB'],
+            'counts' => ['BOB' => $this->bobCounts($amount)],
             'confirm_zero' => $amount === '0.00',
         ])->assertRedirect();
+    }
+
+    /**
+     * Greedy split of a boliviano amount into denomination quantities.
+     *
+     * @return array<string, int>
+     */
+    private function bobCounts(string $amount): array
+    {
+        $remaining = (int) round((float) $amount * 100);
+        $counts = [];
+        foreach ([20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10] as $cents) {
+            $quantity = intdiv($remaining, $cents);
+            if ($quantity > 0) {
+                $counts[number_format($cents / 100, 2, '.', '')] = $quantity;
+                $remaining -= $quantity * $cents;
+            }
+        }
+
+        return $counts;
     }
 
     private function latestId(string $table): int

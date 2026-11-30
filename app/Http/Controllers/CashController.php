@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Enums\AuditAction;
 use App\Enums\CashSessionStatus;
 use App\Enums\ConsultationStatus;
+use App\Enums\Currency;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\Role;
+use App\Models\CashCount;
 use App\Models\CashSession;
 use App\Models\Charge;
 use App\Models\Consultation;
 use App\Models\ExchangeRate;
 use App\Models\Service;
 use App\Services\AuditLogger;
+use App\Services\CashCounter;
 use App\Services\ChargeService;
 use App\Services\ExchangeRateService;
 use App\Services\Reports\CashHistoryReport;
@@ -25,6 +28,7 @@ use App\Support\ServiceData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -43,42 +47,90 @@ class CashController extends Controller
 
         return Inertia::render('Caja/Index', ['session' => $session ? CashSessionData::make($session) : null, 'pendingAttentions' => $pending,
             'services' => Service::query()->where('is_active', true)->orderBy('name')->get()->map(fn ($service): array => ServiceData::make($service))->all(),
+            'denominations' => Currency::denominationOptions(),
             'paymentMethods' => collect(PaymentMethod::cases())->map(fn ($method): array => ['value' => $method->value, 'label' => $method->label()])->all(),
             'recentSessions' => CashSessionData::makeMany(CashSession::query()->where('user_id', $request->user()->id)->latest('opened_at')->limit(5)->with('receptionist')->get())]);
     }
 
-    public function open(Request $request, AuditLogger $audit): RedirectResponse
+    public function open(Request $request, AuditLogger $audit, CashCounter $counter): RedirectResponse
     {
-        $data = $request->validate(['opening_amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'], 'confirm_zero' => ['sometimes', 'boolean']]);
-        if ((float) $data['opening_amount'] === 0.0 && ! ($data['confirm_zero'] ?? false)) {
+        $data = $request->validate([
+            'currencies' => ['required', 'array', 'min:1'],
+            'currencies.*' => ['required', 'string', 'distinct', Rule::enum(Currency::class)],
+            'counts' => ['nullable', 'array'],
+            'confirm_zero' => ['sometimes', 'boolean'],
+        ]);
+        $currencies = array_map(fn (string $value): Currency => Currency::from($value), $data['currencies']);
+        if (! in_array(Currency::Bob, $currencies, true)) {
+            throw ValidationException::withMessages(['currencies' => 'La caja siempre se abre con bolivianos.']);
+        }
+        $withDollars = in_array(Currency::Usd, $currencies, true);
+        $bob = $counter->count(Currency::Bob, $data['counts'][Currency::Bob->value] ?? []);
+        $usd = $withDollars ? $counter->count(Currency::Usd, $data['counts'][Currency::Usd->value] ?? []) : null;
+        if ($usd !== null && $usd['cents'] === 0) {
+            throw ValidationException::withMessages(['counts.USD' => 'Agrega al menos un billete en dólares o quita esa moneda.']);
+        }
+        if ($bob['cents'] === 0 && ! ($data['confirm_zero'] ?? false)) {
             throw ValidationException::withMessages(['confirm_zero' => 'Confirme la apertura sin efectivo inicial.']);
         }
         $existing = CashSession::query()->where('user_id', $request->user()->id)->where('status', 'abierta')->first();
         if ($existing) {
-            throw ValidationException::withMessages(['opening_amount' => 'Ya tiene una caja abierta desde '.$existing->opened_at->format('d/m/Y H:i').'.']);
+            throw ValidationException::withMessages(['counts' => 'Ya tiene una caja abierta desde '.$existing->opened_at->format('d/m/Y H:i').'.']);
         }
-        $session = DB::transaction(fn () => CashSession::query()->create(['user_id' => $request->user()->id, 'status' => CashSessionStatus::Abierta, 'opened_at' => now(), 'opening_amount' => $data['opening_amount'], 'cash_payments_total' => '0.00', 'expected_cash' => $data['opening_amount']]));
-        $audit->log($request->user(), 'caja', AuditAction::CashOpened, 'Abrió una caja.', newValues: CashSessionData::make($session));
+        DB::transaction(function () use ($request, $audit, $counter, $bob, $usd): void {
+            $session = CashSession::query()->create([
+                'user_id' => $request->user()->id, 'status' => CashSessionStatus::Abierta, 'opened_at' => now(),
+                'opening_amount' => Currency::formatCents($bob['cents']), 'opening_amount_usd' => $usd === null ? null : Currency::formatCents($usd['cents']),
+                'cash_payments_total' => '0.00', 'expected_cash' => Currency::formatCents($bob['cents']),
+            ]);
+            $counter->store($session, CashCount::STAGE_OPENING, Currency::Bob, $bob['rows']);
+            if ($usd !== null) {
+                $counter->store($session, CashCount::STAGE_OPENING, Currency::Usd, $usd['rows']);
+            }
+            $audit->log($request->user(), 'caja', AuditAction::CashOpened, 'Abrió una caja.', newValues: CashSessionData::make($session->load('receptionist')));
+        });
 
         return to_route('cash.index');
     }
 
-    public function close(Request $request, AuditLogger $audit): RedirectResponse
+    public function close(Request $request, AuditLogger $audit, CashCounter $counter): RedirectResponse
     {
-        $data = $request->validate(['counted_cash' => ['required', 'numeric', 'min:0', 'decimal:0,2'], 'justification' => ['nullable', 'string', 'max:1000']]);
-        $session = DB::transaction(function () use ($request, $data, $audit): CashSession {
+        $data = $request->validate(['counts' => ['nullable', 'array'], 'justification' => ['nullable', 'string', 'max:1000']]);
+        $session = DB::transaction(function () use ($request, $data, $audit, $counter): CashSession {
             $session = CashSession::query()->where('user_id', $request->user()->id)->where('status', 'abierta')->lockForUpdate()->first();
             if (! $session) {
                 throw ValidationException::withMessages(['cash' => 'No hay una caja abierta para cerrar.']);
             }
-            $expected = (int) round(((float) $session->opening_amount + (float) $session->payments()->where('method', PaymentMethod::Efectivo->value)->sum('amount')) * 100);
-            $counted = (int) round((float) $data['counted_cash'] * 100);
-            $difference = $counted - $expected;
-            if ($difference !== 0 && blank($data['justification'] ?? null)) {
+            $bob = $counter->count(Currency::Bob, $data['counts'][Currency::Bob->value] ?? []);
+            $usd = null;
+            if ($session->hasDollars()) {
+                if (! array_key_exists(Currency::Usd->value, $data['counts'] ?? [])) {
+                    throw ValidationException::withMessages(['counts.USD' => 'Cuente los dólares de la caja para cerrarla.']);
+                }
+                $usd = $counter->count(Currency::Usd, $data['counts'][Currency::Usd->value]);
+            }
+            $openingCents = (int) round((float) $session->opening_amount * 100);
+            $expected = $openingCents + (int) round((float) $session->payments()->where('method', PaymentMethod::Efectivo->value)->sum('amount') * 100);
+            $difference = $bob['cents'] - $expected;
+            $differenceUsd = $usd === null ? null : $usd['cents'] - (int) round((float) $session->opening_amount_usd * 100);
+            if (($difference !== 0 || ($differenceUsd ?? 0) !== 0) && blank($data['justification'] ?? null)) {
                 throw ValidationException::withMessages(['justification' => 'Justifique la diferencia para cerrar la caja.']);
             }
-            $session->update(['status' => CashSessionStatus::Cerrada, 'closed_at' => now(), 'cash_payments_total' => number_format(($expected - (int) round((float) $session->opening_amount * 100)) / 100, 2, '.', ''), 'expected_cash' => number_format($expected / 100, 2, '.', ''), 'counted_cash' => number_format($counted / 100, 2, '.', ''), 'difference' => number_format($difference / 100, 2, '.', ''), 'justification' => $data['justification'] ?? null]);
-            $audit->log($request->user(), 'caja', AuditAction::CashClosed, 'Cerró una caja.', newValues: ['cash_session_id' => $session->id, 'difference' => $session->difference, 'justification' => $session->justification]);
+            $session->update([
+                'status' => CashSessionStatus::Cerrada, 'closed_at' => now(),
+                'cash_payments_total' => Currency::formatCents($expected - $openingCents), 'expected_cash' => Currency::formatCents($expected),
+                'counted_cash' => Currency::formatCents($bob['cents']), 'difference' => Currency::formatCents($difference),
+                'counted_cash_usd' => $usd === null ? null : Currency::formatCents($usd['cents']),
+                'difference_usd' => $differenceUsd === null ? null : Currency::formatCents($differenceUsd),
+                'justification' => $data['justification'] ?? null,
+            ]);
+            $counter->store($session, CashCount::STAGE_CLOSING, Currency::Bob, $bob['rows']);
+            if ($usd !== null) {
+                $counter->store($session, CashCount::STAGE_CLOSING, Currency::Usd, $usd['rows']);
+            }
+            $audit->log($request->user(), 'caja', AuditAction::CashClosed, 'Cerró una caja.', newValues: [
+                'cash_session_id' => $session->id, 'difference' => $session->difference, 'difference_usd' => $session->difference_usd, 'justification' => $session->justification,
+            ]);
 
             return $session;
         });

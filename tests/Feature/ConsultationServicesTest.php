@@ -127,7 +127,7 @@ class ConsultationServicesTest extends TestCase
         $consultation = $this->makeConsultation($vet, ['status' => ConsultationStatus::Cerrada]);
         $service = Service::factory()->create(['price' => '100.00']);
         $cashier = $this->makeUser(Role::Recepcionista);
-        $this->actingAs($cashier)->post('/caja/abrir', ['opening_amount' => '0.00', 'confirm_zero' => true])->assertRedirect();
+        $this->actingAs($cashier)->post('/caja/abrir', ['currencies' => ['BOB'], 'counts' => ['BOB' => []], 'confirm_zero' => true])->assertRedirect();
 
         $this->post('/cobros', [
             'consultation_id' => $consultation->id,

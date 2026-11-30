@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'status', 'opened_at', 'closed_at', 'opening_amount', 'cash_payments_total', 'expected_cash', 'counted_cash', 'difference', 'justification'])]
+#[Fillable(['user_id', 'status', 'opened_at', 'closed_at', 'opening_amount', 'opening_amount_usd', 'cash_payments_total', 'expected_cash', 'counted_cash', 'counted_cash_usd', 'difference', 'difference_usd', 'justification'])]
 class CashSession extends Model
 {
     /** @use HasFactory<CashSessionFactory> */
@@ -27,6 +27,9 @@ class CashSession extends Model
             'expected_cash' => 'decimal:2',
             'counted_cash' => 'decimal:2',
             'difference' => 'decimal:2',
+            'opening_amount_usd' => 'decimal:2',
+            'counted_cash_usd' => 'decimal:2',
+            'difference_usd' => 'decimal:2',
         ];
     }
 
@@ -38,5 +41,15 @@ class CashSession extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function counts(): HasMany
+    {
+        return $this->hasMany(CashCount::class);
+    }
+
+    public function hasDollars(): bool
+    {
+        return $this->opening_amount_usd !== null;
     }
 }

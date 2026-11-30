@@ -63,8 +63,10 @@ class ReportsController extends Controller
         $sessions = $cashHistory->make($filters)['sessions'];
         $columns = [['key' => 'opened_at', 'label' => 'Apertura'], ['key' => 'closed_at', 'label' => 'Cierre'], ['key' => 'receptionist', 'label' => 'Recepcionista'],
             ['key' => 'opening_amount', 'label' => 'Monto inicial'], ['key' => 'cash_payments_total', 'label' => 'Pagos en efectivo'], ['key' => 'expected_cash', 'label' => 'Efectivo esperado'],
-            ['key' => 'counted_cash', 'label' => 'Efectivo contado'], ['key' => 'difference', 'label' => 'Diferencia'], ['key' => 'justification', 'label' => 'Justificación']];
-        $rows = array_map(fn (array $session): array => ['opened_at' => $session['opened_at'], 'closed_at' => $session['closed_at'], 'receptionist' => $session['receptionist']['name'],
+            ['key' => 'counted_cash', 'label' => 'Efectivo contado'], ['key' => 'difference', 'label' => 'Diferencia'],
+            ['key' => 'opening_amount_usd', 'label' => 'Fondo USD'], ['key' => 'counted_cash_usd', 'label' => 'Contado USD'], ['key' => 'difference_usd', 'label' => 'Diferencia USD'],
+            ['key' => 'justification', 'label' => 'Justificación']];
+        $rows = array_map(fn (array $session): array => [...$this->dollarColumns($session), 'opened_at' => $session['opened_at'], 'closed_at' => $session['closed_at'], 'receptionist' => $session['receptionist']['name'],
             'opening_amount' => $session['opening_amount'], 'cash_payments_total' => $session['cash_payments_total'], 'expected_cash' => $session['expected_cash'],
             'counted_cash' => $session['counted_cash'], 'difference' => $session['difference'], 'justification' => $session['justification']], $sessions);
         $totals = [['label' => 'Cierres', 'value' => count($rows)], ['label' => 'Diferencia total', 'value' => number_format(array_sum(array_map(fn ($row) => (float) $row['difference'], $rows)), 2, '.', '')]];
@@ -76,6 +78,21 @@ class ReportsController extends Controller
         return Pdf::loadView('reports.pdf', ['clinic' => $this->pdfClinic(), 'title' => 'Historial de cierres de caja', 'filters' => ['from' => $filters['from'] ?? 'Todos', 'to' => $filters['to'] ?? 'Todos'], 'filterSummary' => [],
             'report' => ['columns' => $columns, 'rows' => $rows, 'totals' => $totals, 'groups' => []], 'message' => $rows === [] ? 'No existen registros en el rango seleccionado' : null])
             ->setPaper('a4', 'landscape')->download($filename);
+    }
+
+    /**
+     * @param  array<string, mixed>  $session
+     * @return array{opening_amount_usd: string|null, counted_cash_usd: string|null, difference_usd: string|null}
+     */
+    private function dollarColumns(array $session): array
+    {
+        $dollars = collect($session['currencies'])->firstWhere('currency', 'USD');
+
+        return [
+            'opening_amount_usd' => $dollars['opening'] ?? null,
+            'counted_cash_usd' => $dollars['counted'] ?? null,
+            'difference_usd' => $dollars['difference'] ?? null,
+        ];
     }
 
     private function pdfClinic(): array
