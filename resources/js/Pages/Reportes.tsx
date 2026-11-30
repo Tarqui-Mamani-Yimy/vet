@@ -171,7 +171,7 @@ export default function Reportes({
 
   return (
     <SecurityLayout currentView="reportes">
-      <Head title="Reportes Clínicos y de Gestión - VetCare OS" />
+      <Head title="Reportes Clínicos y de Gestión - VetCare" />
 
       <div className="flex flex-col gap-space-lg pb-space-2xl">
         {/* Header with Title and Export Actions (S4) */}

@@ -20,7 +20,7 @@ class PasswordResetLinkMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Restablece tu contraseña de VetCare OS',
+            subject: 'Restablece tu contraseña de VetCare',
         );
     }
 

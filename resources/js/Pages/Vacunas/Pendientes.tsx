@@ -50,7 +50,7 @@ export default function Pendientes({
 
   return (
     <SecurityLayout currentView="vacunas/pendientes">
-      <Head title="Vacunas Pendientes - VetCare OS" />
+      <Head title="Vacunas Pendientes - VetCare" />
 
       <div className="flex flex-col gap-space-lg">
         {/* Header */}

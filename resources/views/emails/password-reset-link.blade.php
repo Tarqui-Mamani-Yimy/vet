@@ -4,7 +4,7 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;">
         <tr>
             <td style="padding:32px;">
-                <p style="margin:0 0 8px;font-size:18px;font-weight:bold;">VetCare OS</p>
+                <p style="margin:0 0 8px;font-size:18px;font-weight:bold;">VetCare</p>
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.5;">Recibimos una solicitud para restablecer la contraseña de tu cuenta.</p>
                 <p style="margin:0 0 24px;">
                     <a href="{{ $url }}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#005c55;color:#ffffff;font-weight:bold;text-decoration:none;">Restablecer contraseña</a>

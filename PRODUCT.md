@@ -18,11 +18,11 @@ Pet owners (propietarios/tutores) are external: they never sign in, but receive 
 
 ## Product Purpose
 
-VetCare OS replaces paper files and spreadsheets with one system that controls who accesses and changes clinical information, keeps a complete clinical history per patient, and gives the clinic consolidated data (attentions, services, vaccination, cash) for decisions. Success is a clinic day run end to end in the system: arrival, consultation, prescription, charge and cash close.
+VetCare replaces paper files and spreadsheets with one system that controls who accesses and changes clinical information, keeps a complete clinical history per patient, and gives the clinic consolidated data (attentions, services, vaccination, cash) for decisions. Success is a clinic day run end to end in the system: arrival, consultation, prescription, charge and cash close.
 
 ## Positioning
 
-Academic/demo project, not deployed to a real clinic yet. "VetCare OS" is the product name shown to users; the clinic's own name and logo are configurable data (Catálogos › Clínica) and currently hold the generic "Clínica Veterinaria" with no logo.
+Academic/demo project, not deployed to a real clinic yet. "VetCare" is the product name shown to users; the clinic's own name and logo are configurable data (Catálogos › Clínica) and currently hold the generic "Clínica Veterinaria" with no logo.
 
 ## Operating Context
 
@@ -39,7 +39,7 @@ Academic/demo project, not deployed to a real clinic yet. "VetCare OS" is the pr
 
 ## Brand Commitments
 
-- Product name: **VetCare OS**. Spanish (neutral/professional) interface copy.
+- Product name: **VetCare**. Spanish (neutral/professional) interface copy.
 
 ## Evidence on Hand
 

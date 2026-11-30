@@ -83,7 +83,7 @@ export default function Catalogos({
 
   return (
     <SecurityLayout currentView="catalogos">
-      <Head title="Catálogos - VetCare OS" />
+      <Head title="Catálogos - VetCare" />
 
       <div className="flex flex-col gap-space-lg">
         {/* Header */}

@@ -238,7 +238,7 @@ export default function Index({
 
   return (
     <SecurityLayout currentView="caja">
-      <Head title="Caja y Cobros - VetCare OS" />
+      <Head title="Caja y Cobros - VetCare" />
 
       <div className="flex flex-col gap-space-lg">
         {/* Top Header */}

@@ -123,7 +123,7 @@ export default function TipoCambio({
 
   return (
     <SecurityLayout currentView="tipo-cambio">
-      <Head title="Tipo de Cambio - VetCare OS" />
+      <Head title="Tipo de Cambio - VetCare" />
 
       <div className="flex flex-col gap-space-lg">
         {/* Top Header */}

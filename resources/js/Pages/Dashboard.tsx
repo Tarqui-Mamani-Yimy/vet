@@ -70,7 +70,7 @@ export default function Dashboard({
 
   return (
     <SecurityLayout currentView="dashboard">
-      <Head title="Panel Clínico - VetCare OS" />
+      <Head title="Panel Clínico - VetCare" />
 
       <div className="flex flex-col gap-space-lg pb-space-2xl">
         {/* Header / Context Banner */}
@@ -81,7 +81,7 @@ export default function Dashboard({
                 Operaciones Clínicas Diarias
               </span>
               <span className="h-1.5 w-1.5 rounded-full bg-secondary" />
-              <span className="text-xs text-on-surface-variant font-medium">VetCare OS</span>
+              <span className="text-xs text-on-surface-variant font-medium">VetCare</span>
             </div>
             <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">
               Panel de Control

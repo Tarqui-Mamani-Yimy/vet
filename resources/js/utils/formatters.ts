@@ -1,5 +1,5 @@
 /**
- * Formatting utilities for VetCare OS.
+ * Formatting utilities for VetCare.
  */
 
 /**

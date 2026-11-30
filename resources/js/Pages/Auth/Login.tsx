@@ -58,7 +58,7 @@ export default function Login({ clinicName }: LoginProps) {
                 <span className="material-symbols-outlined text-[26px]" aria-hidden="true">pets</span>
               </span>
               <div>
-                <p className="text-xl font-extrabold leading-tight tracking-tight">VetCare OS</p>
+                <p className="text-xl font-extrabold leading-tight tracking-tight">VetCare</p>
                 <p className="text-sm font-medium text-on-tertiary-container">{clinicName}</p>
               </div>
             </div>

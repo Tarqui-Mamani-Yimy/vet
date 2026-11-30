@@ -4,7 +4,7 @@ import { createInertiaApp, ResolvedComponent } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'VetCare OS';
+const appName = import.meta.env.VITE_APP_NAME || 'VetCare';
 
 createInertiaApp({
     title: (title) => (title ? `${title}` : appName),

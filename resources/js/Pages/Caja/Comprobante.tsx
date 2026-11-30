@@ -265,7 +265,7 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
               <div className="mx-auto mb-2 w-48 border-b border-outline/50 print:border-black" />
               <p className="font-bold text-on-surface print:text-black">Firma Cajero(a) Responsable</p>
               <p className="text-[11px] text-on-surface-variant print:text-neutral-700">
-                VetCare OS · Sistema de Gestión Veterinaria
+                VetCare · Sistema de Gestión Veterinaria
               </p>
             </div>
 
@@ -279,7 +279,7 @@ export default function Comprobante({ clinic, charge, issued_at }: ComprobantePr
           </div>
 
           <p className="mt-8 text-center text-[10px] text-outline print:text-neutral-600">
-            Documento de control interno emitido por {clinic?.name || 'VetCare OS'}. Los importes están expresados en Bolivianos (Bs).
+            Documento de control interno emitido por {clinic?.name || 'VetCare'}. Los importes están expresados en Bolivianos (Bs).
           </p>
         </footer>
       </div>

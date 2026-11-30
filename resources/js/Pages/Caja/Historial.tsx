@@ -62,7 +62,7 @@ export default function Historial({
 
   return (
     <SecurityLayout currentView="caja/historial">
-      <Head title="Historial de Cierres de Caja - VetCare OS" />
+      <Head title="Historial de Cierres de Caja - VetCare" />
 
       <div className="flex flex-col gap-space-lg">
         {/* Header */}

@@ -57,7 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div className="flex flex-col">
                 <span className="font-headline-sm text-headline-sm text-on-surface leading-none font-bold">
-                  VetCare OS
+                  VetCare
                 </span>
                 <span className="font-label-sm text-label-sm text-on-surface-variant mt-0.5">
                   Central Clínica
