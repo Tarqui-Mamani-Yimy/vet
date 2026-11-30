@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Mail\AppointmentMail;
 use App\Mail\PrescriptionMail;
 use App\Mail\ReceiptMail;
 use App\Mail\VaccineCardMail;
 use App\Mail\VaccineReminderMail;
+use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Charge;
 use App\Models\Consultation;
@@ -210,6 +212,56 @@ class OwnerEmailsTest extends TestCase
         Mail::assertNothingQueued();
         $this->actingAs(User::factory()->create(['role' => Role::Administrador]))->post("/cobros/{$charge->id}/comprobante/enviar")->assertRedirect();
         Mail::assertQueuedCount(1);
+    }
+
+    public function test_scheduling_and_rescheduling_an_appointment_queue_a_confirmation_to_the_owner(): void
+    {
+        Mail::fake();
+        $this->travelTo('2026-06-10 09:00:00');
+        $vet = User::factory()->create(['role' => Role::Veterinario, 'name' => 'Dra. Paredes']);
+        $pet = Pet::factory()->for(Owner::factory())->create(['name' => 'Kira']);
+        $this->actingAs(User::factory()->create(['role' => Role::Recepcionista]));
+
+        $this->post('/citas', ['pet_id' => $pet->id, 'vet_id' => $vet->id, 'date' => '2026-06-12', 'time' => '15:30', 'reason' => 'Control'])->assertRedirect();
+        $appointment = Appointment::query()->sole();
+        Mail::assertQueued(AppointmentMail::class, function (AppointmentMail $mail) use ($pet): bool {
+            $mail->assertSeeInHtml('Kira');
+            $mail->assertSeeInHtml('12/06/2026');
+            $mail->assertSeeInHtml('15:30');
+            $mail->assertSeeInHtml('Dra. Paredes');
+
+            return $mail->hasTo($pet->owner->email) && $mail->envelope()->subject === 'Cita confirmada para Kira';
+        });
+
+        $appointment->update(['reminder_sent_at' => now()]);
+        $this->put("/citas/{$appointment->id}", ['vet_id' => $vet->id, 'date' => '2026-06-15', 'time' => '10:00'])->assertRedirect();
+        Mail::assertQueued(AppointmentMail::class, fn (AppointmentMail $mail): bool => $mail->envelope()->subject === 'Cita reprogramada para Kira'
+            && str_contains($mail->render(), '15/06/2026') && str_contains($mail->render(), '10:00'));
+        $this->assertNull($appointment->fresh()->reminder_sent_at);
+        Mail::assertQueuedCount(2);
+    }
+
+    public function test_appointment_reminders_go_once_the_day_before_only_for_programmed_appointments(): void
+    {
+        Mail::fake();
+        $this->travelTo('2026-06-10 08:00:00');
+        $tomorrow = Appointment::factory()->create(['scheduled_date' => '2026-06-11', 'scheduled_time' => '09:30', 'status' => 'programada']);
+        Appointment::factory()->create(['scheduled_date' => '2026-06-11', 'scheduled_time' => '10:30', 'status' => 'cancelada']);
+        Appointment::factory()->create(['scheduled_date' => '2026-06-12', 'scheduled_time' => '09:30', 'status' => 'programada']);
+        Appointment::factory()->create(['scheduled_date' => '2026-06-10', 'scheduled_time' => '17:00', 'status' => 'programada']);
+
+        $this->artisan('appointments:send-reminders')->assertSuccessful();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(AppointmentMail::class, fn (AppointmentMail $mail): bool => $mail->hasTo($tomorrow->pet->owner->email)
+            && $mail->envelope()->subject === 'Recordatorio: cita de '.$tomorrow->pet->name.' mañana');
+        $this->assertNotNull($tomorrow->fresh()->reminder_sent_at);
+
+        $this->artisan('appointments:send-reminders')->assertSuccessful();
+        Mail::assertQueuedCount(1);
+
+        $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains($event->command ?? '', 'appointments:send-reminders'));
+        $this->assertSame('0 8 * * *', $event?->expression);
     }
 
     private function makeCharge(User $cashier, string $paid): Charge

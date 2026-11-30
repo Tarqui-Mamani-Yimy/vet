@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pet_id', 'vet_id', 'scheduled_date', 'scheduled_time', 'reason', 'status', 'arrived_at', 'is_walk_in', 'cancellation_reason'])]
+#[Fillable(['pet_id', 'vet_id', 'scheduled_date', 'scheduled_time', 'reason', 'status', 'arrived_at', 'is_walk_in', 'cancellation_reason', 'reminder_sent_at'])]
 class Appointment extends Model
 {
     /** @use HasFactory<AppointmentFactory> */
@@ -22,6 +22,7 @@ class Appointment extends Model
             'status' => AppointmentStatus::class,
             'arrived_at' => 'datetime',
             'is_walk_in' => 'boolean',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 

@@ -72,6 +72,7 @@ class AppointmentScheduler
                     'vet_id' => $data['vet_id'],
                     'scheduled_date' => $data['date'],
                     'scheduled_time' => $data['time'],
+                    'reminder_sent_at' => null,
                 ]);
 
                 return $lockedAppointment->refresh();

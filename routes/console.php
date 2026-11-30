@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AppointmentReminderService;
 use App\Services\BackupService;
 use App\Services\VaccineReminderService;
 use Illuminate\Console\Scheduling\Schedule;
@@ -67,5 +68,12 @@ Artisan::command('vaccines:send-reminders', function (VaccineReminderService $re
     return 0;
 })->purpose('Email owners about vaccine boosters due within the next days');
 
+Artisan::command('appointments:send-reminders', function (AppointmentReminderService $reminders): int {
+    $this->info('Recordatorios de citas enviados: '.$reminders->send());
+
+    return 0;
+})->purpose("Email owners about tomorrow's programmed appointments");
+
 app(Schedule::class)->command('backup:run')->dailyAt('02:00')->withoutOverlapping();
 app(Schedule::class)->command('vaccines:send-reminders')->dailyAt('08:00')->withoutOverlapping();
+app(Schedule::class)->command('appointments:send-reminders')->dailyAt('08:00')->withoutOverlapping();

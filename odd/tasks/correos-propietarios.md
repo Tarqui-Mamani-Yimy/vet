@@ -21,7 +21,7 @@ S7 — Appointments (T5): confirmation email queued after an appointment is crea
 - [x] T2 (inline) — S2, S4. Vaccine reminders.
 - [x] T3 (inline) — S2, S5. Vaccine card email.
 - [x] T4 (inline) — S2, S6. Receipt email.
-- [ ] T5 (inline) — S2, S7. Appointment confirmation and reminder.
+- [x] T5 (inline) — S2, S7. Appointment confirmation and reminder.
 
 ## Log
 L1 (2026-11-29, user, verbatim, earlier list): "creo que deberia de ser posible enviarle a sus dosis o medicamentos que se les recetaron a sus animales por correo o algo asi"
@@ -33,3 +33,4 @@ L6 (2026-11-29): T2 done. RED 3 tests → GREEN 5/5; full suite green; dev DB mi
 L7 (2026-11-29): T3 done (RED 2 → GREEN). Shared EmailOwnerButton component used by Recetas/Show and Vacunas/Carnet. Rendering the emails found a T2 bug: VaccineReminderMail called loadMissing on a plain Collection (Mail::fake never serializes); fixed to Eloquent Collection + sort by next_dose_date, pinned by a serialize/unserialize render test.
 L8 (2026-11-29): commit 3e5c457 went in with the new serialization test failing (my shell chain checked grep, not the suite). Root cause: Mailable public properties are merged into the view data and override `with`, so the unsorted $applications won. Fixed by renaming the view variable to dueApplications; suite 167/167. Commits are now gated on the suite result.
 L9 (2026-11-29): T4 done (RED 2 → GREEN 10/10; suite 169/169). Receipt mail reuses ChargeData::make (shared contract); ChargeData.owner gains `email` (additive). Rendered after serialize/unserialize with a seeded partial-payment charge.
+L10 (2026-11-29): T5 done (RED 2 → GREEN 12/12; suite 171/171); dev DB migrated (appointments.reminder_sent_at); rescheduling clears the mark. Feature closed. Open notes for the user: schedulers need `php artisan schedule:work` locally or a cron on the server; seeded owners use @example.test addresses, so sending to them from the UI will bounce at Brevo.
