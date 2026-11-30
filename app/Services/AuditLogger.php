@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -18,7 +19,7 @@ class AuditLogger
     public function log(
         ?User $actor,
         string $module,
-        string $action,
+        AuditAction $action,
         string $description,
         ?array $oldValues = null,
         ?array $newValues = null,
@@ -27,7 +28,7 @@ class AuditLogger
             'user_id' => $actor?->getKey(),
             'role' => $actor?->role instanceof Role ? $actor->role->value : null,
             'module' => $module,
-            'action' => $action,
+            'action' => $action->value,
             'description' => $description,
             'old_values' => $oldValues,
             'new_values' => $newValues,

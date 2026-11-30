@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\Service;
 use App\Services\AuditLogger;
 use App\Support\ServiceData;
@@ -18,7 +19,7 @@ class ServiceCatalogController extends Controller
             return back()->withErrors(['name' => 'Ya existe un servicio con ese nombre.']);
         }
         $service = DB::transaction(fn () => Service::query()->create($data));
-        $audit->log($request->user(), 'catalogo', 'create', 'Registró un servicio.', newValues: ServiceData::make($service));
+        $audit->log($request->user(), 'catalogo', AuditAction::Create, 'Registró un servicio.', newValues: ServiceData::make($service));
 
         return to_route('catalogos');
     }
@@ -31,7 +32,7 @@ class ServiceCatalogController extends Controller
         }
         $old = ServiceData::make($service);
         $service->update($data);
-        $audit->log($request->user(), 'catalogo', 'update', 'Actualizó un servicio.', $old, ServiceData::make($service->fresh()));
+        $audit->log($request->user(), 'catalogo', AuditAction::Update, 'Actualizó un servicio.', $old, ServiceData::make($service->fresh()));
 
         return to_route('catalogos');
     }
@@ -40,7 +41,7 @@ class ServiceCatalogController extends Controller
     {
         $data = $request->validate(['is_active' => ['required', 'boolean']]);
         $service->update($data);
-        $audit->log($request->user(), 'catalogo', 'status', 'Actualizó el estado de un servicio.', newValues: ServiceData::make($service->fresh()));
+        $audit->log($request->user(), 'catalogo', AuditAction::Status, 'Actualizó el estado de un servicio.', newValues: ServiceData::make($service->fresh()));
 
         return to_route('catalogos');
     }

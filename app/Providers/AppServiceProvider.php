@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\AuditAction;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -74,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
             $this->app->make(AuditLogger::class)->log(
                 $user,
                 'auth',
-                'login_failed',
+                AuditAction::LoginFailed,
                 'Intento de inicio de sesión bloqueado por límite de intentos.',
                 newValues: ['username' => $username],
             );

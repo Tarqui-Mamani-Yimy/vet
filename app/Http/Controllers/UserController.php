@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Models\User;
 use App\Rules\PasswordMeetsRn14;
@@ -52,7 +53,7 @@ class UserController extends Controller
             'must_change_password' => false,
         ]);
         unset($validated['password']);
-        $auditLogger->log($request->user(), 'users', 'created', 'Usuario creado.', newValues: $validated);
+        $auditLogger->log($request->user(), 'users', AuditAction::Created, 'Usuario creado.', newValues: $validated);
 
         return redirect()->route('usuarios')->with('success', 'El usuario se creó correctamente.');
     }
@@ -71,7 +72,7 @@ class UserController extends Controller
         $oldValues = $user->only(['name', 'username', 'email', 'role']);
         $user->update($validated);
         $newValues = $user->only(['name', 'username', 'email', 'role']);
-        $auditLogger->log($request->user(), 'users', 'updated', 'Usuario actualizado.', $oldValues, $newValues);
+        $auditLogger->log($request->user(), 'users', AuditAction::Updated, 'Usuario actualizado.', $oldValues, $newValues);
 
         return redirect()->route('usuarios')->with('success', 'El usuario se actualizó correctamente.');
     }
@@ -81,7 +82,7 @@ class UserController extends Controller
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
         $oldValues = ['is_active' => $user->is_active];
         $user->update($validated);
-        $auditLogger->log($request->user(), 'users', 'status_changed', 'Estado de usuario actualizado.', $oldValues, [
+        $auditLogger->log($request->user(), 'users', AuditAction::StatusChanged, 'Estado de usuario actualizado.', $oldValues, [
             'is_active' => $user->is_active,
         ]);
 
@@ -94,7 +95,7 @@ class UserController extends Controller
             'password' => ['required', 'string', new PasswordMeetsRn14],
         ]);
         $user->forceFill(['password' => $validated['password'], 'must_change_password' => true])->save();
-        $auditLogger->log($request->user(), 'users', 'temporary_password_assigned', 'Contraseña temporal asignada.', newValues: [
+        $auditLogger->log($request->user(), 'users', AuditAction::TemporaryPasswordAssigned, 'Contraseña temporal asignada.', newValues: [
             'user_id' => $user->id,
             'must_change_password' => true,
         ]);

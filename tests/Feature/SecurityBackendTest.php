@@ -371,6 +371,27 @@ class SecurityBackendTest extends TestCase
         );
     }
 
+    public function test_audit_action_filter_offers_every_system_action_with_labels_and_filters_by_it(): void
+    {
+        $admin = $this->makeUser(['role' => Role::Administrador]);
+        foreach ([['caja', 'cash_opened'], ['auth', 'login_failed']] as [$module, $action]) {
+            AuditLog::query()->create(['user_id' => $admin->id, 'role' => 'administrador', 'module' => $module, 'action' => $action,
+                'description' => 'Evento de prueba.', 'ip_address' => '127.0.0.1', 'created_at' => now()]);
+        }
+
+        $this->actingAs($admin)->get('/bitacora')->assertInertia(fn (Assert $page) => $page
+            ->has('actions', 39)
+            ->where('actions', fn ($actions) => collect($actions)->contains(['value' => 'cash_opened', 'label' => 'Apertura de caja'])
+                && collect($actions)->contains(['value' => 'activate', 'label' => 'Activación']))
+        );
+
+        $this->get('/bitacora?action=cash_opened')->assertInertia(fn (Assert $page) => $page
+            ->has('logs.data', 1)
+            ->where('logs.data.0.action', 'cash_opened')
+            ->where('logs.data.0.action_label', 'Apertura de caja')
+        );
+    }
+
     private function makeUser(array $attributes = []): User
     {
         return User::factory()->create([

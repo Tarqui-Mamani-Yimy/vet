@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\ClinicSetting;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class ClinicSettingsController extends Controller
         $setting->id = 1;
         $setting->fill([...collect($data)->except('logo')->all(), 'logo_path' => $path]);
         $setting->save();
-        $audit->log($request->user(), 'catalogo', 'clinic_updated', 'Actualizó los datos de la clínica.', $old, ['name' => $data['name'], 'nit' => $data['nit'], 'address' => $data['address'], 'phone' => $data['phone']]);
+        $audit->log($request->user(), 'catalogo', AuditAction::ClinicUpdated, 'Actualizó los datos de la clínica.', $old, ['name' => $data['name'], 'nit' => $data['nit'], 'address' => $data['address'], 'phone' => $data['phone']]);
 
         return to_route('catalogos');
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AdministrationRoute;
 use App\Enums\AppointmentStatus;
+use App\Enums\AuditAction;
 use App\Enums\BackgroundType;
 use App\Enums\ConsultationStatus;
 use App\Enums\DiagnosisType;
@@ -130,7 +131,7 @@ class ClinicalHistoryController extends Controller
                 'status' => ConsultationStatus::Abierta,
             ]);
             $pet->update(['current_weight' => $consultation->weight]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_created', 'Registró una consulta clínica.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::ConsultationCreated, 'Registró una consulta clínica.',
                 newValues: ['consultation_id' => $consultation->id, 'pet_id' => $pet->id, 'weight' => $consultation->weight]);
 
             return $consultation;
@@ -153,7 +154,7 @@ class ClinicalHistoryController extends Controller
         DB::transaction(function () use ($consultation, $data, $oldValues, $request, $auditLogger): void {
             $consultation->update($data);
             $this->syncCurrentWeight($consultation->pet);
-            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_updated', 'Actualizó una consulta clínica.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::ConsultationUpdated, 'Actualizó una consulta clínica.',
                 $oldValues, $consultation->fresh()->only(array_keys($oldValues)));
         });
 
@@ -178,7 +179,7 @@ class ClinicalHistoryController extends Controller
                     $appointment->update(['status' => AppointmentStatus::Atendida]);
                 }
             }
-            $auditLogger->log($request->user(), 'historia_clinica', 'consultation_closed', 'Cerró una consulta clínica.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::ConsultationClosed, 'Cerró una consulta clínica.',
                 ['status' => ConsultationStatus::Abierta->value],
                 ['status' => ConsultationStatus::Cerrada->value, 'closed_at' => $consultation->closed_at?->toISOString()]);
         });
@@ -197,7 +198,7 @@ class ClinicalHistoryController extends Controller
                 'treatment_id' => $data['treatment_id'] ?? null,
                 'vet_id' => $request->user()->id,
             ]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'note_created', 'Registró una nota clínica.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::NoteCreated, 'Registró una nota clínica.',
                 newValues: [
                     'consultation_id' => $consultation->id,
                     'note_id' => $note->id,
@@ -218,7 +219,7 @@ class ClinicalHistoryController extends Controller
         DB::transaction(function () use ($consultation, $items, $request, $auditLogger): void {
             $consultation->services()->delete();
             $consultation->services()->createMany($items);
-            $auditLogger->log($request->user(), 'historia_clinica', 'services_updated', 'Actualizó los servicios de una consulta.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::ServicesUpdated, 'Actualizó los servicios de una consulta.',
                 newValues: ['consultation_id' => $consultation->id, 'items' => $items]);
         });
 
@@ -230,7 +231,7 @@ class ClinicalHistoryController extends Controller
         $data = $request->validated();
         $entry = DB::transaction(function () use ($pet, $data, $request, $auditLogger): BackgroundEntry {
             $entry = $pet->backgroundEntries()->create([...$data, 'vet_id' => $request->user()->id]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'background_created', 'Registró un antecedente clínico.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::BackgroundCreated, 'Registró un antecedente clínico.',
                 newValues: ['pet_id' => $pet->id, 'background_entry_id' => $entry->id, 'type' => $entry->type->value]);
 
             return $entry;
@@ -258,7 +259,7 @@ class ClinicalHistoryController extends Controller
                     'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                     'size' => $file->getSize(),
                 ]);
-                $auditLogger->log($request->user(), 'historia_clinica', 'attachment_uploaded', 'Adjuntó un estudio a la consulta.',
+                $auditLogger->log($request->user(), 'historia_clinica', AuditAction::AttachmentUploaded, 'Adjuntó un estudio a la consulta.',
                     newValues: ['consultation_id' => $consultation->id, 'attachment_id' => $attachment->id, 'study_type' => $attachment->study_type->value]);
             });
         } catch (\Throwable $exception) {
@@ -285,7 +286,7 @@ class ClinicalHistoryController extends Controller
         abort_if($attachment->voided_at !== null, 404);
         DB::transaction(function () use ($attachment, $request, $auditLogger): void {
             $attachment->update(['voided_at' => now(), 'void_reason' => $request->validated('reason')]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'attachment_voided', 'Anuló un adjunto clínico.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::AttachmentVoided, 'Anuló un adjunto clínico.',
                 ['voided_at' => null], ['attachment_id' => $attachment->id, 'void_reason' => $attachment->void_reason]);
         });
 

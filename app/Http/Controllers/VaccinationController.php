@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Http\Requests\StoreVaccineApplicationRequest;
 use App\Models\Pet;
 use App\Models\Vaccine;
@@ -47,7 +48,7 @@ class VaccinationController extends Controller
         $manualDateRequired = $dose['requires_manual_date'];
 
         if ($manualDateRequired) {
-            $auditLogger->log($request->user(), 'historia_clinica', 'vaccine_interval_missing',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::VaccineIntervalMissing,
                 'Notificó al administrador que la vacuna no tiene intervalo configurado.',
                 newValues: ['pet_id' => $pet->id, 'vaccine_id' => $vaccine->id, 'vaccine_name' => $vaccine->name]);
             if (blank($data['next_dose_date'] ?? null)) {
@@ -67,7 +68,7 @@ class VaccinationController extends Controller
                 'vet_id' => $request->user()->id,
                 'notes' => $data['notes'] ?? null,
             ]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'vaccination_applied', 'Registró una aplicación de vacuna o antiparasitario.',
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::VaccinationApplied, 'Registró una aplicación de vacuna o antiparasitario.',
                 newValues: ['application_id' => $application->id, 'pet_id' => $pet->id, 'vaccine_id' => $vaccine->id, 'dose_number' => $application->dose_number]);
         });
 

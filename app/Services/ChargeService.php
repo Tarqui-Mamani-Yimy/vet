@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Enums\ConsultationStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -65,9 +66,9 @@ class ChargeService
             $charge->items()->createMany($items);
             $this->recordPayment($charge, $session, $cashier, $data['payment']['method'], $paid);
             $consultation->update(['payment_status' => $paid === $total ? PaymentStatus::Pagada : PaymentStatus::PagoParcial]);
-            $audit->log($cashier, 'caja', 'charge_created', 'Registró un cobro.', newValues: ['charge_id' => $charge->id, 'total' => $charge->total]);
+            $audit->log($cashier, 'caja', AuditAction::ChargeCreated, 'Registró un cobro.', newValues: ['charge_id' => $charge->id, 'total' => $charge->total]);
             if ($admin) {
-                $audit->log($cashier, 'caja', 'discount_applied', 'Aplicó un descuento autorizado.', newValues: ['charge_id' => $charge->id, 'admin_id' => $admin->id, 'reason' => $data['discount_reason']]);
+                $audit->log($cashier, 'caja', AuditAction::DiscountApplied, 'Aplicó un descuento autorizado.', newValues: ['charge_id' => $charge->id, 'admin_id' => $admin->id, 'reason' => $data['discount_reason']]);
             }
 
             return $charge;
@@ -92,7 +93,7 @@ class ChargeService
             $remaining = $balance - $amount;
             $charge->update(['paid_total' => number_format($paid / 100, 2, '.', ''), 'balance' => number_format($remaining / 100, 2, '.', '')]);
             $charge->consultation()->update(['payment_status' => $remaining === 0 ? PaymentStatus::Pagada : PaymentStatus::PagoParcial]);
-            $audit->log($cashier, 'caja', 'payment_added', 'Registró un pago.', newValues: ['charge_id' => $charge->id, 'amount' => number_format($amount / 100, 2, '.', '')]);
+            $audit->log($cashier, 'caja', AuditAction::PaymentAdded, 'Registró un pago.', newValues: ['charge_id' => $charge->id, 'amount' => number_format($amount / 100, 2, '.', '')]);
 
             return $charge;
         });

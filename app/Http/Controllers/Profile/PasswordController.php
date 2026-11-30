@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Profile;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Rules\PasswordMeetsRn14;
 use App\Services\AuditLogger;
@@ -28,7 +29,7 @@ class PasswordController extends Controller
         ]);
         $user = $request->user();
         $user->forceFill(['password' => $validated['password'], 'must_change_password' => false])->save();
-        $auditLogger->log($user, 'auth', 'password_changed', 'Contraseña cambiada desde el perfil.');
+        $auditLogger->log($user, 'auth', AuditAction::PasswordChanged, 'Contraseña cambiada desde el perfil.');
 
         return redirect()->route('dashboard')->with('success', 'La contraseña se actualizó correctamente.');
     }

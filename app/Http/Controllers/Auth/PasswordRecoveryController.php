@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendPasswordRecoveryCode;
 use App\Models\PasswordRecoveryCode;
@@ -87,7 +88,7 @@ class PasswordRecoveryController extends Controller
         }
 
         $user->forceFill(['password' => $validated['password'], 'must_change_password' => false])->save();
-        $auditLogger->log($user, 'auth', 'password_reset', 'Contraseña restablecida mediante código.');
+        $auditLogger->log($user, 'auth', AuditAction::PasswordReset, 'Contraseña restablecida mediante código.');
 
         return redirect()->route('login')->with('success', 'La contraseña se actualizó correctamente.');
     }

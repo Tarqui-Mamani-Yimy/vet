@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +29,7 @@ class AuditLogController extends Controller
             ->when($filters['action'], fn (Builder $query, string $action) => $query->where('action', $action))
             ->when($filters['from'], fn (Builder $query, string $date) => $query->whereDate('created_at', '>=', $date))
             ->when($filters['to'], fn (Builder $query, string $date) => $query->whereDate('created_at', '<=', $date))
-            ->when($filters['failed_only'], fn (Builder $query) => $query->whereIn('action', ['login_failed', 'login_deactivated']))
+            ->when($filters['failed_only'], fn (Builder $query) => $query->whereIn('action', [AuditAction::LoginFailed->value, AuditAction::LoginDeactivated->value]))
             ->latest('created_at')
             ->paginate(15)
             ->withQueryString()
@@ -43,6 +44,7 @@ class AuditLogController extends Controller
                 'role' => $log->role,
                 'module' => $log->module,
                 'action' => $log->action,
+                'action_label' => AuditAction::tryFrom($log->action)?->label() ?? $log->action,
                 'description' => $log->description,
                 'old_values' => $log->old_values,
                 'new_values' => $log->new_values,
@@ -54,6 +56,7 @@ class AuditLogController extends Controller
             'filters' => $filters,
             'users' => User::query()->orderBy('name')->get(['id', 'name']),
             'modules' => AuditLog::query()->distinct()->orderBy('module')->pluck('module'),
+            'actions' => AuditAction::options(),
         ]);
     }
 }

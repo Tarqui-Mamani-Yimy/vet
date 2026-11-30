@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\ConsultationStatus;
 use App\Http\Requests\StoreTreatmentRequest;
 use App\Models\Consultation;
@@ -64,9 +65,9 @@ class TreatmentController extends Controller
                 'allergy_confirmed' => (bool) ($data['allergy_confirmed'] ?? false),
                 'vet_id' => $request->user()->id,
             ]);
-            $auditLogger->log($request->user(), 'historia_clinica', 'treatment_created', 'Registró un tratamiento en la consulta.', newValues: ['treatment_id' => $treatment->id, 'consultation_id' => $consultation->id, 'pet_id' => $consultation->pet_id, 'medication_name' => $treatment->medication_name]);
+            $auditLogger->log($request->user(), 'historia_clinica', AuditAction::TreatmentCreated, 'Registró un tratamiento en la consulta.', newValues: ['treatment_id' => $treatment->id, 'consultation_id' => $consultation->id, 'pet_id' => $consultation->pet_id, 'medication_name' => $treatment->medication_name]);
             if ($allergy['matched']) {
-                $auditLogger->log($request->user(), 'historia_clinica', 'allergy_override', 'Continuó el tratamiento pese a una alergia registrada.', newValues: ['treatment_id' => $treatment->id, 'medication' => $ingredient, 'allergies' => $allergy['allergies']]);
+                $auditLogger->log($request->user(), 'historia_clinica', AuditAction::AllergyOverride, 'Continuó el tratamiento pese a una alergia registrada.', newValues: ['treatment_id' => $treatment->id, 'medication' => $ingredient, 'allergies' => $allergy['allergies']]);
             }
         });
 

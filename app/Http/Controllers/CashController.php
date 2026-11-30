@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\CashSessionStatus;
 use App\Enums\ConsultationStatus;
 use App\Enums\PaymentMethod;
@@ -57,7 +58,7 @@ class CashController extends Controller
             throw ValidationException::withMessages(['opening_amount' => 'Ya tiene una caja abierta desde '.$existing->opened_at->format('d/m/Y H:i').'.']);
         }
         $session = DB::transaction(fn () => CashSession::query()->create(['user_id' => $request->user()->id, 'status' => CashSessionStatus::Abierta, 'opened_at' => now(), 'opening_amount' => $data['opening_amount'], 'cash_payments_total' => '0.00', 'expected_cash' => $data['opening_amount']]));
-        $audit->log($request->user(), 'caja', 'cash_opened', 'Abrió una caja.', newValues: CashSessionData::make($session));
+        $audit->log($request->user(), 'caja', AuditAction::CashOpened, 'Abrió una caja.', newValues: CashSessionData::make($session));
 
         return to_route('cash.index');
     }
@@ -77,7 +78,7 @@ class CashController extends Controller
                 throw ValidationException::withMessages(['justification' => 'Justifique la diferencia para cerrar la caja.']);
             }
             $session->update(['status' => CashSessionStatus::Cerrada, 'closed_at' => now(), 'cash_payments_total' => number_format(($expected - (int) round((float) $session->opening_amount * 100)) / 100, 2, '.', ''), 'expected_cash' => number_format($expected / 100, 2, '.', ''), 'counted_cash' => number_format($counted / 100, 2, '.', ''), 'difference' => number_format($difference / 100, 2, '.', ''), 'justification' => $data['justification'] ?? null]);
-            $audit->log($request->user(), 'caja', 'cash_closed', 'Cerró una caja.', newValues: ['cash_session_id' => $session->id, 'difference' => $session->difference, 'justification' => $session->justification]);
+            $audit->log($request->user(), 'caja', AuditAction::CashClosed, 'Cerró una caja.', newValues: ['cash_session_id' => $session->id, 'difference' => $session->difference, 'justification' => $session->justification]);
 
             return $session;
         });

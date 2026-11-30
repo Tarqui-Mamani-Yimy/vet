@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -46,7 +47,7 @@ class BackupService
                 'laravel_version' => app()->version(),
             ];
             File::put($folder.'/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-            $this->auditLogger->log(null, 'sistema', 'backup_created', 'Respaldo creado correctamente.', newValues: ['name' => $name, 'database_size' => $manifest['database']['size'], 'files_size' => $manifest['files']['size']]);
+            $this->auditLogger->log(null, 'sistema', AuditAction::BackupCreated, 'Respaldo creado correctamente.', newValues: ['name' => $name, 'database_size' => $manifest['database']['size'], 'files_size' => $manifest['files']['size']]);
             $this->applyRetention();
 
             return $folder;
@@ -54,7 +55,7 @@ class BackupService
             if ($createdFolder) {
                 File::deleteDirectory($folder);
             }
-            $this->auditLogger->log(null, 'sistema', 'backup_failed', 'No se pudo crear el respaldo.', newValues: ['name' => $name]);
+            $this->auditLogger->log(null, 'sistema', AuditAction::BackupFailed, 'No se pudo crear el respaldo.', newValues: ['name' => $name]);
 
             return null;
         }
@@ -113,7 +114,7 @@ class BackupService
                 return false;
             }
         }
-        $this->auditLogger->log(null, 'sistema', 'backup_restored', 'Respaldo restaurado correctamente.', newValues: ['name' => $name, 'database_only' => $databaseOnly, 'files_only' => $filesOnly]);
+        $this->auditLogger->log(null, 'sistema', AuditAction::BackupRestored, 'Respaldo restaurado correctamente.', newValues: ['name' => $name, 'database_only' => $databaseOnly, 'files_only' => $filesOnly]);
 
         return true;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\ConcentrationUnit;
 use App\Enums\ProductType;
 use App\Enums\Species;
@@ -40,7 +41,7 @@ class MedicationController extends Controller
     {
         $medication = DB::transaction(function () use ($request, $auditLogger): Medication {
             $medication = Medication::query()->create($request->validated());
-            $auditLogger->log($request->user(), 'catalogo', 'create', 'Registró un medicamento en el catálogo.', newValues: $medication->only(['id', 'active_ingredient', 'commercial_name', 'presentation', 'concentration', 'concentration_unit', 'dose_min_mg_kg', 'dose_max_mg_kg', 'is_active']));
+            $auditLogger->log($request->user(), 'catalogo', AuditAction::Create, 'Registró un medicamento en el catálogo.', newValues: $medication->only(['id', 'active_ingredient', 'commercial_name', 'presentation', 'concentration', 'concentration_unit', 'dose_min_mg_kg', 'dose_max_mg_kg', 'is_active']));
 
             return $medication;
         });
@@ -53,7 +54,7 @@ class MedicationController extends Controller
         DB::transaction(function () use ($request, $medication, $auditLogger): void {
             $oldValues = $medication->only(['active_ingredient', 'commercial_name', 'presentation', 'concentration', 'concentration_unit', 'dose_min_mg_kg', 'dose_max_mg_kg']);
             $medication->update($request->validated());
-            $auditLogger->log($request->user(), 'catalogo', 'update', 'Actualizó un medicamento del catálogo.', $oldValues, $medication->fresh()->only(array_keys($oldValues)));
+            $auditLogger->log($request->user(), 'catalogo', AuditAction::Update, 'Actualizó un medicamento del catálogo.', $oldValues, $medication->fresh()->only(array_keys($oldValues)));
         });
 
         return to_route('catalogos')->with('success', 'Medicamento actualizado correctamente.');
@@ -65,7 +66,7 @@ class MedicationController extends Controller
             $oldValue = ['is_active' => $medication->is_active];
             $medication->update(['is_active' => $request->validated('is_active')]);
             $active = $medication->is_active;
-            $auditLogger->log($request->user(), 'catalogo', $active ? 'activate' : 'deactivate', $active ? 'Activó un medicamento del catálogo.' : 'Desactivó un medicamento del catálogo.', $oldValue, ['is_active' => $active, 'medication_id' => $medication->id]);
+            $auditLogger->log($request->user(), 'catalogo', $active ? AuditAction::Activate : AuditAction::Deactivate, $active ? 'Activó un medicamento del catálogo.' : 'Desactivó un medicamento del catálogo.', $oldValue, ['is_active' => $active, 'medication_id' => $medication->id]);
         });
 
         return to_route('catalogos')->with('success', 'Estado del medicamento actualizado correctamente.');

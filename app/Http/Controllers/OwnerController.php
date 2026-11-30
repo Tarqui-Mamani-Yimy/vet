@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\Sex;
 use App\Enums\Species;
 use App\Http\Requests\StoreOwnerRequest;
@@ -53,7 +54,7 @@ class OwnerController extends Controller
     public function store(StoreOwnerRequest $request, AuditLogger $auditLogger): RedirectResponse
     {
         $owner = Owner::query()->create($request->validated());
-        $auditLogger->log($request->user(), 'propietarios', 'create', 'Registró un propietario.', newValues: $owner->only(['ci', 'first_name', 'last_name', 'phone']));
+        $auditLogger->log($request->user(), 'propietarios', AuditAction::Create, 'Registró un propietario.', newValues: $owner->only(['ci', 'first_name', 'last_name', 'phone']));
 
         return to_route('owners.show', $owner)->with('success', 'Propietario registrado correctamente.');
     }
@@ -62,7 +63,7 @@ class OwnerController extends Controller
     {
         $oldValues = $owner->only(['ci', 'first_name', 'last_name', 'phone', 'address', 'email']);
         $owner->update($request->validated());
-        $auditLogger->log($request->user(), 'propietarios', 'update', 'Actualizó un propietario.', $oldValues, $owner->only(['ci', 'first_name', 'last_name', 'phone', 'address', 'email']));
+        $auditLogger->log($request->user(), 'propietarios', AuditAction::Update, 'Actualizó un propietario.', $oldValues, $owner->only(['ci', 'first_name', 'last_name', 'phone', 'address', 'email']));
 
         return back()->with('success', 'Propietario actualizado correctamente.');
     }

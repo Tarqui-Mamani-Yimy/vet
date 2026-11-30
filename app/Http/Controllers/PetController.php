@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AuditAction;
 use App\Http\Requests\StorePetRequest;
 use App\Http\Requests\TransferPetRequest;
 use App\Http\Requests\UpdatePetRequest;
@@ -21,7 +22,7 @@ class PetController extends Controller
         $pet = DB::transaction(function () use ($request, $owner, $auditLogger): Pet {
             $pet = $owner->pets()->create($request->validated());
             $pet->medicalRecord()->create(['notes' => null]);
-            $auditLogger->log($request->user(), 'mascotas', 'create', 'Registró una mascota.', newValues: [
+            $auditLogger->log($request->user(), 'mascotas', AuditAction::Create, 'Registró una mascota.', newValues: [
                 'pet_id' => $pet->id, 'owner_id' => $owner->id, 'name' => $pet->name,
             ]);
 
@@ -35,7 +36,7 @@ class PetController extends Controller
     {
         $oldValues = $pet->only(['name', 'species', 'breed', 'sex', 'birth_date', 'color', 'distinguishing_marks', 'is_sterilized']);
         $pet->update($request->validated());
-        $auditLogger->log($request->user(), 'mascotas', 'update', 'Actualizó una mascota.', $oldValues, $pet->only(['name', 'species', 'breed', 'sex', 'birth_date', 'color', 'distinguishing_marks', 'is_sterilized']));
+        $auditLogger->log($request->user(), 'mascotas', AuditAction::Update, 'Actualizó una mascota.', $oldValues, $pet->only(['name', 'species', 'breed', 'sex', 'birth_date', 'color', 'distinguishing_marks', 'is_sterilized']));
 
         return back()->with('success', 'Mascota actualizada correctamente.');
     }
@@ -44,7 +45,7 @@ class PetController extends Controller
     {
         $oldOwnerId = $pet->owner_id;
         $pet->update(['owner_id' => $request->validated('owner_id')]);
-        $auditLogger->log($request->user(), 'mascotas', 'transfer', 'Transfirió una mascota a otro propietario.',
+        $auditLogger->log($request->user(), 'mascotas', AuditAction::Transfer, 'Transfirió una mascota a otro propietario.',
             ['pet_id' => $pet->id, 'owner_id' => $oldOwnerId],
             ['pet_id' => $pet->id, 'owner_id' => $pet->owner_id]);
 
@@ -71,12 +72,12 @@ class PetController extends Controller
             foreach ($appointments as $appointment) {
                 $reason = 'Paciente registrado como '.$data['status'].': '.$data['reason'];
                 $appointment->update(['status' => AppointmentStatus::Cancelada, 'cancellation_reason' => $reason]);
-                $auditLogger->log($request->user(), 'citas', 'cancel', 'Canceló una cita por cambio de estado del paciente.',
+                $auditLogger->log($request->user(), 'citas', AuditAction::Cancel, 'Canceló una cita por cambio de estado del paciente.',
                     ['appointment_id' => $appointment->id, 'status' => AppointmentStatus::Programada->value],
                     ['appointment_id' => $appointment->id, 'status' => AppointmentStatus::Cancelada->value, 'reason' => $reason]);
             }
 
-            $auditLogger->log($request->user(), 'mascotas', 'status', 'Cambió el estado de una mascota.', $oldValues,
+            $auditLogger->log($request->user(), 'mascotas', AuditAction::Status, 'Cambió el estado de una mascota.', $oldValues,
                 ['status' => $lockedPet->status->value, 'status_reason' => $lockedPet->status_reason, 'status_date' => $lockedPet->status_date?->toDateString()]);
         });
 

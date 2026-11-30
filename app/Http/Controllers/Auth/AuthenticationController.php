@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -29,13 +30,13 @@ class AuthenticationController extends Controller
 
         $user = User::query()->where('username', $validated['username'])->first();
         if ($user !== null && ! $user->is_active) {
-            $auditLogger->log($user, 'auth', 'login_deactivated', 'Intento de inicio de sesión de cuenta desactivada.');
+            $auditLogger->log($user, 'auth', AuditAction::LoginDeactivated, 'Intento de inicio de sesión de cuenta desactivada.');
 
             return back()->withErrors(['username' => 'Cuenta desactivada; comuníquese con el Administrador.']);
         }
 
         if ($user === null || ! Hash::check($validated['password'], $user->password)) {
-            $auditLogger->log($user, 'auth', 'login_failed', 'Usuario o contraseña incorrectos.', newValues: [
+            $auditLogger->log($user, 'auth', AuditAction::LoginFailed, 'Usuario o contraseña incorrectos.', newValues: [
                 'username' => $validated['username'],
             ]);
 
@@ -44,7 +45,7 @@ class AuthenticationController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
-        $auditLogger->log($user, 'auth', 'login_succeeded', 'Inicio de sesión exitoso.');
+        $auditLogger->log($user, 'auth', AuditAction::LoginSucceeded, 'Inicio de sesión exitoso.');
 
         return redirect()->route($user->must_change_password ? 'profile.password.edit' : 'dashboard');
     }

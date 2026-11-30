@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\RegisterArrivalRequest;
@@ -61,7 +62,7 @@ class AppointmentController extends Controller
             'pet_id' => (int) $data['pet_id'], 'vet_id' => (int) $data['vet_id'],
             'date' => $data['date'], 'time' => $data['time'], 'reason' => $data['reason'],
         ]);
-        $auditLogger->log($request->user(), 'citas', 'create', 'Registró una cita.', newValues: [
+        $auditLogger->log($request->user(), 'citas', AuditAction::Create, 'Registró una cita.', newValues: [
             'appointment_id' => $appointment->id, 'pet_id' => $appointment->pet_id, 'vet_id' => $appointment->vet_id,
             'scheduled_date' => $appointment->scheduled_date->toDateString(), 'scheduled_time' => $appointment->scheduled_time,
         ]);
@@ -76,7 +77,7 @@ class AppointmentController extends Controller
         $appointment = $scheduler->reschedule($appointment, [
             'vet_id' => (int) $data['vet_id'], 'date' => $data['date'], 'time' => $data['time'],
         ]);
-        $auditLogger->log($request->user(), 'citas', 'reschedule', 'Reprogramó una cita.', $oldValues,
+        $auditLogger->log($request->user(), 'citas', AuditAction::Reschedule, 'Reprogramó una cita.', $oldValues,
             ['vet_id' => $appointment->vet_id, 'scheduled_date' => $appointment->scheduled_date->toDateString(), 'scheduled_time' => $appointment->scheduled_time]);
 
         return to_route('agenda')->with('success', 'Cita reprogramada correctamente.');
@@ -86,7 +87,7 @@ class AppointmentController extends Controller
     {
         $oldValues = ['status' => $appointment->status->value];
         $appointment = $scheduler->cancel($appointment, $request->validated('reason'));
-        $auditLogger->log($request->user(), 'citas', 'cancel', 'Canceló una cita.', $oldValues,
+        $auditLogger->log($request->user(), 'citas', AuditAction::Cancel, 'Canceló una cita.', $oldValues,
             ['status' => $appointment->status->value, 'reason' => $appointment->cancellation_reason]);
 
         return to_route('agenda')->with('success', 'Cita cancelada correctamente.');
@@ -95,7 +96,7 @@ class AppointmentController extends Controller
     public function arrival(RegisterArrivalRequest $request, Appointment $appointment, AppointmentScheduler $scheduler, AuditLogger $auditLogger): RedirectResponse
     {
         $appointment = $scheduler->arrive($appointment);
-        $auditLogger->log($request->user(), 'citas', 'arrival', 'Registró la llegada de un paciente.',
+        $auditLogger->log($request->user(), 'citas', AuditAction::Arrival, 'Registró la llegada de un paciente.',
             ['status' => AppointmentStatus::Programada->value],
             ['status' => $appointment->status->value, 'arrived_at' => $appointment->arrived_at?->toISOString()]);
 
@@ -108,7 +109,7 @@ class AppointmentController extends Controller
         $appointment = $scheduler->walkIn([
             'pet_id' => (int) $data['pet_id'], 'vet_id' => (int) $data['vet_id'], 'reason' => $data['reason'],
         ]);
-        $auditLogger->log($request->user(), 'citas', 'create', 'Registró una atención sin cita.', newValues: [
+        $auditLogger->log($request->user(), 'citas', AuditAction::Create, 'Registró una atención sin cita.', newValues: [
             'appointment_id' => $appointment->id, 'pet_id' => $appointment->pet_id,
             'vet_id' => $appointment->vet_id, 'is_walk_in' => true,
         ]);

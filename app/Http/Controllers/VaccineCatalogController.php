@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Http\Requests\StoreVaccineRequest;
 use App\Http\Requests\UpdateVaccineRequest;
 use App\Http\Requests\UpdateVaccineStatusRequest;
@@ -16,7 +17,7 @@ class VaccineCatalogController extends Controller
     {
         DB::transaction(function () use ($request, $auditLogger): void {
             $vaccine = Vaccine::query()->create($request->validated());
-            $auditLogger->log($request->user(), 'catalogo', 'create', 'Registró una vacuna o antiparasitario en el catálogo.',
+            $auditLogger->log($request->user(), 'catalogo', AuditAction::Create, 'Registró una vacuna o antiparasitario en el catálogo.',
                 newValues: ['vaccine_id' => $vaccine->id, ...$vaccine->only(['name', 'laboratory', 'product_type', 'species', 'doses_count', 'interval_days', 'requires_booster', 'is_active'])]);
         });
 
@@ -29,7 +30,7 @@ class VaccineCatalogController extends Controller
             $fields = ['name', 'laboratory', 'product_type', 'species', 'doses_count', 'interval_days', 'requires_booster'];
             $oldValues = $vaccine->only($fields);
             $vaccine->update($request->validated());
-            $auditLogger->log($request->user(), 'catalogo', 'update', 'Actualizó una vacuna o antiparasitario del catálogo.',
+            $auditLogger->log($request->user(), 'catalogo', AuditAction::Update, 'Actualizó una vacuna o antiparasitario del catálogo.',
                 $oldValues, $vaccine->fresh()->only($fields));
         });
 
@@ -42,7 +43,7 @@ class VaccineCatalogController extends Controller
             $oldValue = ['is_active' => $vaccine->is_active];
             $vaccine->update(['is_active' => $request->validated('is_active')]);
             $active = $vaccine->is_active;
-            $auditLogger->log($request->user(), 'catalogo', 'status',
+            $auditLogger->log($request->user(), 'catalogo', AuditAction::Status,
                 $active ? 'Activó una vacuna o antiparasitario.' : 'Desactivó una vacuna o antiparasitario.',
                 $oldValue, ['vaccine_id' => $vaccine->id, 'is_active' => $active]);
         });
