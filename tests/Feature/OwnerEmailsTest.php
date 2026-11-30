@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Mail\PrescriptionMail;
+use App\Mail\VaccineCardMail;
 use App\Mail\VaccineReminderMail;
 use App\Models\AuditLog;
 use App\Models\Consultation;
@@ -116,6 +117,19 @@ class OwnerEmailsTest extends TestCase
         Mail::assertNothingQueued();
     }
 
+    public function test_vaccine_reminder_mail_still_renders_after_queue_serialization(): void
+    {
+        $pet = Pet::factory()->for(Owner::factory())->create(['name' => 'Kira']);
+        $this->apply($pet, Vaccine::factory()->create(['name' => 'Tos de las perreras']), '2026-06-12');
+        $this->apply($pet, Vaccine::factory()->create(['name' => 'Rabia canina']), '2026-06-11');
+
+        $mail = unserialize(serialize(new VaccineReminderMail($pet, $pet->vaccineApplications()->get())));
+
+        $html = $mail->render();
+        $this->assertStringContainsString('Kira', $html);
+        $this->assertLessThan(strpos($html, 'Tos de las perreras'), strpos($html, 'Rabia canina'));
+    }
+
     public function test_vaccine_reminders_are_scheduled_daily_at_eight_without_overlapping(): void
     {
         $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains($event->command ?? '', 'vaccines:send-reminders'));
@@ -123,6 +137,42 @@ class OwnerEmailsTest extends TestCase
         $this->assertNotNull($event);
         $this->assertSame('0 8 * * *', $event->expression);
         $this->assertTrue($event->withoutOverlapping);
+    }
+
+    public function test_vaccine_card_is_queued_to_the_owner_with_every_application_and_audited(): void
+    {
+        Mail::fake();
+        $pet = Pet::factory()->for(Owner::factory())->create(['name' => 'Mishi']);
+        $this->apply($pet, Vaccine::factory()->create(['name' => 'Triple felina']), '2026-07-01', appliedAt: '2026-06-03');
+        $this->apply($pet, Vaccine::factory()->create(['name' => 'Rabia felina']), null, appliedAt: '2026-05-20');
+        $receptionist = User::factory()->create(['role' => Role::Recepcionista]);
+
+        $this->actingAs($receptionist)->from("/mascotas/{$pet->id}/carnet-vacunas")->post("/mascotas/{$pet->id}/carnet-vacunas/enviar")
+            ->assertRedirect("/mascotas/{$pet->id}/carnet-vacunas")
+            ->assertSessionHas('success', "Se envió el carnet de vacunas a {$pet->owner->email}.");
+
+        Mail::assertQueued(VaccineCardMail::class, function (VaccineCardMail $mail) use ($pet): bool {
+            $mail->assertSeeInHtml('Triple felina');
+            $mail->assertSeeInHtml('03/06/2026');
+            $mail->assertSeeInHtml('01/07/2026');
+            $mail->assertSeeInHtml('Rabia felina');
+            $mail->assertSeeInHtml('Esquema completo');
+
+            return $mail->hasTo($pet->owner->email) && $mail->envelope()->subject === 'Carnet de vacunas de Mishi';
+        });
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $receptionist->id, 'action' => 'vaccine_card_emailed']);
+    }
+
+    public function test_empty_vaccine_card_is_not_sent(): void
+    {
+        Mail::fake();
+        $pet = Pet::factory()->for(Owner::factory())->create();
+
+        $this->actingAs(User::factory()->create(['role' => Role::Veterinario]))->post("/mascotas/{$pet->id}/carnet-vacunas/enviar")
+            ->assertRedirect()->assertSessionHas('error', 'El paciente no registra vacunas aplicadas.');
+
+        Mail::assertNothingQueued();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'vaccine_card_emailed']);
     }
 
     private function apply(Pet $pet, Vaccine $vaccine, ?string $nextDose, string $appliedAt = '2026-05-10'): VaccineApplication

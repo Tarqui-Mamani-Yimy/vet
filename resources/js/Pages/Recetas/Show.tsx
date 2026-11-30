@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React from 'react';
+import { Head, Link } from '@inertiajs/react';
+import { EmailOwnerButton } from '../../Components/EmailOwnerButton';
 import { FlashToast } from '../../Components/FlashToast';
 import { ClinicInfo, Option, Owner, PageProps, Pet, Treatment } from '../../types';
 
@@ -20,18 +21,8 @@ export default function Show({
   vet,
   issued_at,
 }: RecetaShowProps) {
-  const [sending, setSending] = useState(false);
-
   const handlePrint = () => {
     window.print();
-  };
-
-  const handleEmail = () => {
-    router.post(`/tratamientos/${treatment.id}/receta/enviar`, {}, {
-      preserveScroll: true,
-      onStart: () => setSending(true),
-      onFinish: () => setSending(false),
-    });
   };
 
   const formattedDate = issued_at
@@ -61,16 +52,7 @@ export default function Show({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={handleEmail}
-          disabled={sending}
-          title={`Enviar a ${owner.email}`}
-          className="inline-flex items-center gap-2 rounded-xl bg-surface-container px-4 py-2.5 text-sm font-bold text-primary hover:bg-surface-container-high transition-colors disabled:cursor-wait disabled:opacity-60"
-        >
-          <span className="material-symbols-outlined text-[18px]">{sending ? 'progress_activity' : 'forward_to_inbox'}</span>
-          <span>{sending ? 'Enviando…' : 'Enviar al propietario'}</span>
-        </button>
+        <EmailOwnerButton url={`/tratamientos/${treatment.id}/receta/enviar`} email={owner.email} />
         <button
           type="button"
           onClick={handlePrint}

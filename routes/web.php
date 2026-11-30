@@ -130,6 +130,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/mascotas/{pet}/recetas', [PrescriptionController::class, 'index'])->name('prescriptions.index');
             Route::get('/vacunas/pendientes', [PendingVaccinationController::class, 'index'])->name('vaccinations.pending');
             Route::get('/mascotas/{pet}/carnet-vacunas', [VaccinationController::class, 'card'])->name('vaccinations.card');
+            Route::post('/mascotas/{pet}/carnet-vacunas/enviar', [VaccinationController::class, 'emailCard'])->name('vaccinations.card.email');
             Route::get('/vacunas/{application}/certificado', [VaccinationController::class, 'certificate'])->name('vaccinations.certificate');
         });
     });

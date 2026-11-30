@@ -1,5 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import { EmailOwnerButton } from '../../Components/EmailOwnerButton';
+import { FlashToast } from '../../Components/FlashToast';
 import { ClinicInfo, Owner, PageProps, Pet, VaccineApplication } from '../../types';
 
 interface CarnetProps extends PageProps {
@@ -43,6 +45,8 @@ export default function Carnet({
           <span>Volver al expediente</span>
         </Link>
 
+        <div className="flex flex-wrap items-center gap-2">
+        {applications.length > 0 && <EmailOwnerButton url={`/mascotas/${pet.id}/carnet-vacunas/enviar`} email={owner.email} />}
         <button
           type="button"
           onClick={handlePrint}
@@ -51,6 +55,7 @@ export default function Carnet({
           <span className="material-symbols-outlined text-[18px]">print</span>
           <span>Imprimir / Guardar PDF</span>
         </button>
+        </div>
       </div>
 
       {/* Printable Sheet */}
@@ -242,6 +247,7 @@ export default function Carnet({
           </div>
         </footer>
       </div>
+      <FlashToast />
     </div>
   );
 }

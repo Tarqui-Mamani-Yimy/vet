@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
 
 class VaccineReminderMail extends Mailable implements ShouldQueue
 {
@@ -30,11 +30,11 @@ class VaccineReminderMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         $this->pet->loadMissing('owner');
-        $this->applications->loadMissing('vaccine');
+        $applications = $this->applications->loadMissing('vaccine')->sortBy('next_dose_date')->values();
 
         return new Content(
             view: 'emails.vaccine-reminder',
-            with: ['clinic' => ClinicSettings::make(), 'pet' => $this->pet, 'owner' => $this->pet->owner, 'applications' => $this->applications],
+            with: ['clinic' => ClinicSettings::make(), 'pet' => $this->pet, 'owner' => $this->pet->owner, 'applications' => $applications],
         );
     }
 }

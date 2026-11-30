@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AuditAction;
 use App\Http\Requests\StoreVaccineApplicationRequest;
+use App\Mail\VaccineCardMail;
 use App\Models\Pet;
 use App\Models\Vaccine;
 use App\Models\VaccineApplication;
@@ -16,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -90,6 +92,21 @@ class VaccinationController extends Controller
             'applications' => $applications,
             'message' => $applications === [] ? 'El paciente no registra vacunas aplicadas' : null,
         ]);
+    }
+
+    public function emailCard(Request $request, Pet $pet, AuditLogger $auditLogger): RedirectResponse
+    {
+        if ($pet->vaccineApplications()->doesntExist()) {
+            return back()->with('error', 'El paciente no registra vacunas aplicadas.');
+        }
+        $email = $pet->loadMissing('owner')->owner->email;
+
+        Mail::to($email)->queue(new VaccineCardMail($pet));
+        $auditLogger->log($request->user(), 'historia_clinica', AuditAction::VaccineCardEmailed, 'Envió el carnet de vacunas al propietario por correo.', newValues: [
+            'pet_id' => $pet->id, 'email' => $email,
+        ]);
+
+        return back()->with('success', "Se envió el carnet de vacunas a {$email}.");
     }
 
     public function certificate(VaccineApplication $application): Response
