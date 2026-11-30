@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
+import { CashChangeCalculator } from '../../Components/CashChangeCalculator';
 import {
   CashCurrencySummary,
   CashSession,
@@ -1405,7 +1406,7 @@ function CobrarModal({
         {/* 3. Payment Method & Amount */}
         <div className="rounded-xl border border-surface-container-high/60 bg-surface-container-low p-4 space-y-3">
           <span className="block text-xs font-bold uppercase tracking-wider text-outline">
-            Forma de Pago y Monto Recibido
+            Forma de pago y monto
           </span>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1428,7 +1429,7 @@ function CobrarModal({
 
             <div>
               <label className="block text-xs font-semibold text-on-surface">
-                Monto recibido (Bs) <span className="text-error">*</span>
+                Monto a cobrar (Bs) <span className="text-error">*</span>
                 <input
                   type="number"
                   step="0.01"
@@ -1449,6 +1450,8 @@ function CobrarModal({
               )}
             </div>
           </div>
+
+          {paymentMethod === 'efectivo' && <CashChangeCalculator amountDue={safePaidAmount} />}
 
           {/* Resulting Balance Pill */}
           <div className="mt-2 flex items-center justify-between rounded-lg bg-surface-container p-2.5 text-xs">
@@ -1579,6 +1582,8 @@ function PagarSaldoModal({
             )}
           </div>
         </div>
+
+        {method === 'efectivo' && <CashChangeCalculator amountDue={safeAmount} />}
 
         <div className="flex items-center justify-between rounded-lg bg-surface-container p-3 text-xs">
           <span className="text-on-surface-variant">Saldo resultante tras el pago:</span>
