@@ -21,7 +21,7 @@ import {
   VaccineApplication,
   WeightPoint,
 } from '../../types';
-import { formatMoney } from '../../utils/formatters';
+import { formatMoney, whatsappUrl } from '../../utils/formatters';
 
 interface ExpedienteShowProps extends PageProps {
   pet: Pet & { current_weight: number | null };
@@ -436,15 +436,17 @@ export default function Show({
                   <span className="material-symbols-outlined text-[16px] text-primary">call</span>
                   <span>Llamar</span>
                 </a>
-                <a
-                  href={`https://wa.me/${owner.phone?.replace(/[^0-9]/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-surface-container-high/80 bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-secondary hover:bg-surface-container-low transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[16px]">chat</span>
-                  <span>WhatsApp</span>
-                </a>
+                {whatsappUrl(owner.phone) && (
+                  <a
+                    href={whatsappUrl(owner.phone) ?? undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-surface-container-high/80 bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-secondary hover:bg-surface-container-low transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">chat</span>
+                    <span>WhatsApp</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>

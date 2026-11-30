@@ -60,3 +60,19 @@ export function formatDateTime(dateTimeString: string | null | undefined): strin
     return dateTimeString;
   }
 }
+
+/**
+ * WhatsApp link for a phone number. wa.me needs the international number with the country
+ * code and no "+": a Bolivian 8-digit number starting with 6 or 7 (mobile) gets "591" prepended;
+ * numbers that already carry a country code are kept as they are; landlines get no link.
+ */
+export function whatsappUrl(phone: string | null | undefined): string | null {
+  const digits = (phone ?? '').replace(/\D/g, '').replace(/^00/, '');
+  // Empty, or a 7-digit Bolivian landline: landlines have no WhatsApp.
+  if (digits === '' || /^\d{7}$/.test(digits)) {
+    return null;
+  }
+  const international = /^[67]\d{7}$/.test(digits) ? `591${digits}` : digits;
+
+  return `https://wa.me/${international}`;
+}
