@@ -24,6 +24,9 @@ enum AuditAction: string
     case Activate = 'activate';
     case Deactivate = 'deactivate';
     case Transfer = 'transfer';
+    case PetPhotoUploaded = 'pet_photo_uploaded';
+    case PetPhotoPrimaryChanged = 'pet_photo_primary_changed';
+    case PetPhotoDeleted = 'pet_photo_deleted';
     case ClinicUpdated = 'clinic_updated';
 
     case Reschedule = 'reschedule';
@@ -71,6 +74,9 @@ enum AuditAction: string
             self::Activate => 'Activación',
             self::Deactivate => 'Desactivación',
             self::Transfer => 'Transferencia de mascota',
+            self::PetPhotoUploaded => 'Foto de mascota agregada',
+            self::PetPhotoPrimaryChanged => 'Foto principal cambiada',
+            self::PetPhotoDeleted => 'Foto de mascota eliminada',
             self::ClinicUpdated => 'Datos de la clínica actualizados',
             self::Reschedule => 'Reprogramación de cita',
             self::Cancel => 'Cancelación de cita',

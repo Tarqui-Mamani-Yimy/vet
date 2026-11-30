@@ -60,6 +60,16 @@ export interface Pet {
   status_reason: string | null;
   status_date: string | null;
   current_weight?: number | null;
+  photos?: PetPhoto[];
+  primary_photo_url?: string | null;
+}
+
+export interface PetPhoto {
+  id: number;
+  url: string;
+  is_primary: boolean;
+  width: number;
+  height: number;
 }
 
 export interface ClinicalPet {

@@ -41,7 +41,7 @@ class OwnerController extends Controller
 
     public function show(Owner $owner): Response
     {
-        $owner->load(['pets.medicalRecord'])->loadCount('pets');
+        $owner->load(['pets.medicalRecord', 'pets.photos'])->loadCount('pets');
 
         return Inertia::render('Propietarios/Show', [
             'owner' => OwnerPetData::ownerData($owner),

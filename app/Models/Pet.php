@@ -44,6 +44,11 @@ class Pet extends Model
         return $this->hasOne(MedicalRecord::class);
     }
 
+    public function photos(): HasMany
+    {
+        return $this->hasMany(PetPhoto::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);

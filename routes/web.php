@@ -12,6 +12,7 @@ use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PendingVaccinationController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\PetPhotoController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\Profile\PasswordController;
 use App\Http\Controllers\QueueController;
@@ -44,12 +45,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/agenda', [AppointmentController::class, 'index'])->name('agenda');
         Route::get('/citas/horarios-disponibles', [AppointmentController::class, 'availableSlots'])->name('appointments.available-slots');
         Route::get('/cola', [QueueController::class, 'index'])->name('queue');
+        Route::get('/mascotas/{pet}/fotos/{photo}', [PetPhotoController::class, 'show'])->name('pets.photos.show');
         Route::middleware('role:administrador,recepcionista')->group(function () {
             Route::post('/propietarios', [OwnerController::class, 'store'])->name('owners.store');
             Route::put('/propietarios/{owner}', [OwnerController::class, 'update'])->name('owners.update');
             Route::post('/propietarios/{owner}/mascotas', [PetController::class, 'store'])->name('pets.store');
             Route::put('/mascotas/{pet}', [PetController::class, 'update'])->name('pets.update');
             Route::post('/mascotas/{pet}/transferir', [PetController::class, 'transfer'])->name('pets.transfer');
+            Route::post('/mascotas/{pet}/fotos', [PetPhotoController::class, 'store'])->name('pets.photos.store');
+            Route::patch('/mascotas/{pet}/fotos/{photo}/principal', [PetPhotoController::class, 'setPrimary'])->name('pets.photos.primary');
+            Route::delete('/mascotas/{pet}/fotos/{photo}', [PetPhotoController::class, 'destroy'])->name('pets.photos.destroy');
             Route::post('/citas', [AppointmentController::class, 'store'])->name('appointments.store');
             Route::put('/citas/{appointment}', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
             Route::post('/citas/{appointment}/cancelar', [AppointmentController::class, 'cancel'])->name('appointments.cancel');

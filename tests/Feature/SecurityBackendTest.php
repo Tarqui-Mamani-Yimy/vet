@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\Role;
 use App\Jobs\SendPasswordRecoveryCode;
 use App\Mail\PasswordResetCodeMail;
@@ -380,7 +381,7 @@ class SecurityBackendTest extends TestCase
         }
 
         $this->actingAs($admin)->get('/bitacora')->assertInertia(fn (Assert $page) => $page
-            ->has('actions', 39)
+            ->has('actions', count(AuditAction::cases()))
             ->where('actions', fn ($actions) => collect($actions)->contains(['value' => 'cash_opened', 'label' => 'Apertura de caja'])
                 && collect($actions)->contains(['value' => 'activate', 'label' => 'Activación']))
         );
