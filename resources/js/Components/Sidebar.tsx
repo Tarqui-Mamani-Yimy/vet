@@ -1,6 +1,7 @@
 import React from 'react';
 import { useRole } from '../auth/RoleContext';
 import { canAccessView, ROLES, VIEW_ACCESS } from '../auth/permissions';
+import { UserAvatar } from './UserAvatar';
 
 interface SidebarProps {
   currentView: string;
@@ -9,7 +10,6 @@ interface SidebarProps {
   currentUser: {
     name: string;
     title: string;
-    avatarUrl: string;
   };
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -128,11 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Doctor Profile Footer with Switch User */}
         <div className="p-space-sm bg-surface-container-low mx-space-sm mb-space-sm rounded-xl border border-surface-container-high/60">
           <div className="flex items-center gap-space-sm">
-            <img
-              alt="Profile"
-              className="w-9 h-9 rounded-full object-cover shadow-sm ring-1 ring-primary/20"
-              src={currentUser.avatarUrl}
-            />
+            <UserAvatar name={currentUser.name} className="h-9 w-9 text-xs" />
             <div className="flex flex-col flex-1 min-w-0">
               <span className="font-label-md text-label-md text-on-surface font-semibold truncate">
                 {currentUser.name}

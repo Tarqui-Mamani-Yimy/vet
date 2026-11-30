@@ -31,7 +31,6 @@ export function SecurityLayout({ children, currentView }: SecurityLayoutProps) {
   const currentUser = {
     name: auth.user.name,
     title: auth.user.role_label,
-    avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(auth.user.name)}&background=005c55&color=fff`,
   };
 
   return (
@@ -49,11 +48,8 @@ export function SecurityLayout({ children, currentView }: SecurityLayoutProps) {
           <Header
             onToggleMobile={() => setMobileOpen((open) => !open)}
             onOpenNewAppointment={() => router.visit('/agenda')}
-            onSelectPet={() => router.visit('/directorio')}
-            allPets={[]}
             currentUser={currentUser}
             onLogout={() => router.post('/logout')}
-            onOpenNotice={() => undefined}
             onOpenPassword={() => router.visit('/profile/password')}
           />
           <main className="min-h-screen w-full bg-surface px-space-md pb-space-2xl pt-20 lg:px-space-lg">

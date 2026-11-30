@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\HeaderAlerts;
+use App\Support\ClinicSettings;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -47,6 +49,11 @@ class HandleInertiaRequests extends Middleware
                     'role_label' => $request->user()->role->label(),
                     'must_change_password' => $request->user()->must_change_password,
                 ],
+            ],
+            'header' => fn (): ?array => $request->user() === null ? null : [
+                'clinic_name' => ClinicSettings::make()['name'],
+                'today' => today()->toDateString(),
+                'alerts' => app(HeaderAlerts::class)->for($request->user()),
             ],
             'flash' => [
                 'success' => fn (): ?string => $request->session()->get('success'),

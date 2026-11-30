@@ -20,6 +20,20 @@ export interface SharedProps {
     existing_owner_id: number | null;
   };
   clinic?: ClinicSettings;
+  header?: HeaderData | null;
+}
+
+export interface HeaderAlert {
+  key: string;
+  label: string;
+  count: number;
+  href: string;
+}
+
+export interface HeaderData {
+  clinic_name: string;
+  today: string;
+  alerts: HeaderAlert[];
 }
 
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = SharedProps & T;
