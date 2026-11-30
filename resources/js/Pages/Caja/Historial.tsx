@@ -47,6 +47,13 @@ export default function Historial({
 
   const sessionsWithDiff = useMemo(() => {
     return sessions.filter((s) => {
+      if (s.currencies && s.currencies.length > 0) {
+        return s.currencies.some((c) => {
+          if (c.difference === null) return false;
+          const d = parseFloat(c.difference);
+          return !isNaN(d) && Math.abs(d) >= 0.01;
+        });
+      }
       if (s.difference === null) return false;
       const d = parseFloat(s.difference);
       return !isNaN(d) && Math.abs(d) >= 0.01;
@@ -200,7 +207,19 @@ export default function Historial({
                   const diffVal = s.difference !== null ? parseFloat(s.difference) : 0;
                   const isExact = s.difference !== null && Math.abs(diffVal) < 0.01;
                   const isShortage = s.difference !== null && diffVal < -0.009;
-                  const isSurplus = s.difference !== null && diffVal > 0.009;
+                  const usdCurrency = s.currencies?.find((c) => c.currency === 'USD');
+                  const usdDiffVal =
+                    usdCurrency && usdCurrency.difference !== null
+                      ? parseFloat(usdCurrency.difference)
+                      : 0;
+                  const usdIsExact =
+                    usdCurrency !== undefined &&
+                    usdCurrency.difference !== null &&
+                    Math.abs(usdDiffVal) < 0.01;
+                  const usdIsShortage =
+                    usdCurrency !== undefined &&
+                    usdCurrency.difference !== null &&
+                    usdDiffVal < -0.009;
 
                   return (
                     <tr key={s.id} className="hover:bg-surface-container-low/40 transition-colors">
@@ -217,17 +236,32 @@ export default function Historial({
                         {s.closed_at ? formatDateTime(s.closed_at) : 'En curso'}
                       </td>
                       <td className="p-4 text-xs font-semibold text-on-surface">
-                        {formatMoney(s.opening_amount)}
+                        <span>{formatMoney(s.opening_amount)}</span>
+                        {usdCurrency && (
+                          <span className="block text-[11px] font-medium text-on-surface-variant">
+                            {formatMoney(usdCurrency.opening, usdCurrency.symbol)}
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-xs font-semibold text-on-surface">
-                        {formatMoney(s.expected_cash)}
+                        <span>{formatMoney(s.expected_cash)}</span>
+                        {usdCurrency && (
+                          <span className="block text-[11px] font-medium text-on-surface-variant">
+                            {formatMoney(usdCurrency.expected, usdCurrency.symbol)}
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-xs font-semibold text-on-surface">
-                        {s.counted_cash !== null ? formatMoney(s.counted_cash) : '—'}
+                        <span>{s.counted_cash !== null ? formatMoney(s.counted_cash) : '—'}</span>
+                        {usdCurrency && usdCurrency.counted !== null && (
+                          <span className="block text-[11px] font-medium text-on-surface-variant">
+                            {formatMoney(usdCurrency.counted, usdCurrency.symbol)}
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 text-xs">
                         {s.difference !== null ? (
-                          <div className="flex flex-col">
+                          <div className="flex flex-col gap-0.5">
                             <span
                               className={`inline-flex items-center gap-1 font-bold ${
                                 isExact
@@ -245,6 +279,25 @@ export default function Historial({
                                 {formatMoney(Math.abs(diffVal))}
                               </span>
                             </span>
+                            {usdCurrency && usdCurrency.difference !== null && (
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                                  usdIsExact
+                                    ? 'text-secondary'
+                                    : usdIsShortage
+                                    ? 'text-error'
+                                    : 'text-amber-800'
+                                }`}
+                              >
+                                <span className="material-symbols-outlined text-[13px]">
+                                  {usdIsExact ? 'check_circle' : 'warning'}
+                                </span>
+                                <span>
+                                  {usdIsShortage && '- '}
+                                  {formatMoney(Math.abs(usdDiffVal), usdCurrency.symbol)}
+                                </span>
+                              </span>
+                            )}
                             {s.justification && (
                               <span
                                 className="text-[10px] text-on-surface-variant truncate max-w-[150px]"

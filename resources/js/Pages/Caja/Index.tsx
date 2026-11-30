@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import {
+  CashCurrencySummary,
   CashSession,
+  CurrencyCode,
+  CurrencyDenominationOption,
   Option,
   PageProps,
   PendingAttention,
@@ -14,9 +17,25 @@ interface CashIndexProps extends PageProps {
   session: CashSession | null;
   pendingAttentions?: PendingAttention[];
   services?: Service[];
+  denominations?: CurrencyDenominationOption[];
   paymentMethods?: Option[];
   recentSessions?: CashSession[];
 }
+
+const defaultDenominations: CurrencyDenominationOption[] = [
+  {
+    currency: 'BOB',
+    label: 'Bolivianos',
+    symbol: 'Bs',
+    values: ['200.00', '100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00', '0.50', '0.20', '0.10'],
+  },
+  {
+    currency: 'USD',
+    label: 'Dólares',
+    symbol: 'US$',
+    values: ['100.00', '50.00', '20.00', '10.00', '5.00', '2.00', '1.00'],
+  },
+];
 
 const defaultPaymentMethods: Option[] = [
   { value: 'efectivo', label: 'Efectivo' },
@@ -28,10 +47,102 @@ const defaultPaymentMethods: Option[] = [
 const inputClass =
   'mt-1.5 w-full rounded-lg bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary';
 
+function toCents(amount: string | number | null | undefined): number {
+  if (amount === null || amount === undefined || amount === '') return 0;
+  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+  if (isNaN(num)) return 0;
+  return Math.round(num * 100);
+}
+
+function parseQuantity(raw: string | number | undefined): number {
+  if (raw === undefined || raw === '') return 0;
+  const n = typeof raw === 'number' ? raw : parseInt(raw, 10);
+  if (isNaN(n) || n < 0) return 0;
+  return n;
+}
+
+function sumCountsCents(
+  values: string[],
+  quantities: Record<string, string>
+): number {
+  return values.reduce((acc, denom) => acc + toCents(denom) * parseQuantity(quantities[denom]), 0);
+}
+
+function toIntCounts(
+  values: string[],
+  quantities: Record<string, string>
+): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const denom of values) {
+    result[denom] = parseQuantity(quantities[denom]);
+  }
+  return result;
+}
+
+function getDenominationOption(
+  denominations: CurrencyDenominationOption[],
+  currency: CurrencyCode
+): CurrencyDenominationOption {
+  return (
+    denominations.find((d) => d.currency === currency) ??
+    defaultDenominations.find((d) => d.currency === currency)!
+  );
+}
+
+function getDenominationError(
+  errors: Record<string, string | undefined>,
+  currency: CurrencyCode,
+  denom: string
+): string | undefined {
+  const exact = errors[`counts.${currency}.${denom}`];
+  if (exact) return exact;
+  const numericKey = String(Number(denom));
+  if (numericKey !== denom && errors[`counts.${currency}.${numericKey}`]) {
+    return errors[`counts.${currency}.${numericKey}`];
+  }
+  return undefined;
+}
+
+function getUnmatchedCurrencyErrors(
+  errors: Record<string, string | undefined>,
+  currency: CurrencyCode,
+  values: string[]
+): string[] {
+  const prefix = `counts.${currency}.`;
+  const matchedKeys = new Set<string>();
+  for (const denom of values) {
+    matchedKeys.add(`${prefix}${denom}`);
+    matchedKeys.add(`${prefix}${String(Number(denom))}`);
+  }
+  return Object.entries(errors)
+    .filter(([key, val]) => Boolean(val) && key.startsWith(prefix) && !matchedKeys.has(key))
+    .map(([, val]) => val as string);
+}
+
+function getSessionCurrencies(session: CashSession): CashCurrencySummary[] {
+  if (session.currencies && session.currencies.length > 0) {
+    return session.currencies;
+  }
+  return [
+    {
+      currency: 'BOB',
+      label: 'Bolivianos',
+      symbol: 'Bs',
+      opening: session.opening_amount,
+      expected: session.expected_cash,
+      counted: session.counted_cash,
+      difference: session.difference,
+      opening_counts: [],
+      closing_counts: [],
+    },
+  ];
+}
+
 export default function Index({
   session,
   pendingAttentions = [],
   services = [],
+  denominations = defaultDenominations,
   paymentMethods = defaultPaymentMethods,
   recentSessions = [],
 }: CashIndexProps) {
@@ -47,6 +158,8 @@ export default function Index({
   const [pagarSaldoAttention, setPagarSaldoAttention] = useState<PendingAttention | null>(null);
   const [showCloseModal, setShowCloseModal] = useState(false);
 
+  const safeDenominations =
+    denominations.length > 0 ? denominations : defaultDenominations;
   const safePaymentMethods =
     paymentMethods.length > 0 ? paymentMethods : defaultPaymentMethods;
 
@@ -100,7 +213,7 @@ export default function Index({
 
         {/* 1. SESSION STATUS BANNER */}
         {!session ? (
-          <OpenCashSection />
+          <OpenCashSection denominations={safeDenominations} />
         ) : (
           <ActiveSessionHeader session={session} />
         )}
@@ -312,52 +425,78 @@ export default function Index({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-container-high/30">
-                  {recentSessions.map((s) => (
-                    <tr key={s.id} className="hover:bg-surface-container-low/40">
-                      <td className="p-3 font-mono text-xs font-bold text-on-surface">
-                        #CAJA-{s.id.toString().padStart(5, '0')}
-                      </td>
-                      <td className="p-3 text-xs text-on-surface-variant">
-                        {formatDateTime(s.opened_at)}
-                      </td>
-                      <td className="p-3 text-xs text-on-surface-variant">
-                        {s.closed_at ? formatDateTime(s.closed_at) : '—'}
-                      </td>
-                      <td className="p-3 text-xs text-on-surface">{s.receptionist.name}</td>
-                      <td className="p-3 text-xs font-medium text-on-surface">
-                        {formatMoney(s.opening_amount)}
-                      </td>
-                      <td className="p-3 text-xs font-medium text-on-surface">
-                        {s.counted_cash !== null ? formatMoney(s.counted_cash) : '—'}
-                      </td>
-                      <td className="p-3 text-xs">
-                        {s.difference !== null ? (
-                          <span
-                            className={`font-semibold ${
-                              parseFloat(s.difference) === 0
-                                ? 'text-secondary'
-                                : 'text-error'
-                            }`}
+                  {recentSessions.map((s) => {
+                    const usdSummary = s.currencies?.find((c) => c.currency === 'USD');
+                    return (
+                      <tr key={s.id} className="hover:bg-surface-container-low/40">
+                        <td className="p-3 font-mono text-xs font-bold text-on-surface">
+                          #CAJA-{s.id.toString().padStart(5, '0')}
+                        </td>
+                        <td className="p-3 text-xs text-on-surface-variant">
+                          {formatDateTime(s.opened_at)}
+                        </td>
+                        <td className="p-3 text-xs text-on-surface-variant">
+                          {s.closed_at ? formatDateTime(s.closed_at) : '—'}
+                        </td>
+                        <td className="p-3 text-xs text-on-surface">{s.receptionist.name}</td>
+                        <td className="p-3 text-xs font-medium text-on-surface">
+                          <span>{formatMoney(s.opening_amount)}</span>
+                          {usdSummary && (
+                            <span className="block text-[11px] text-on-surface-variant">
+                              {formatMoney(usdSummary.opening, usdSummary.symbol)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-xs font-medium text-on-surface">
+                          <span>{s.counted_cash !== null ? formatMoney(s.counted_cash) : '—'}</span>
+                          {usdSummary && usdSummary.counted !== null && (
+                            <span className="block text-[11px] text-on-surface-variant">
+                              {formatMoney(usdSummary.counted, usdSummary.symbol)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-xs">
+                          {s.difference !== null ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span
+                                className={`font-semibold ${
+                                  parseFloat(s.difference) === 0
+                                    ? 'text-secondary'
+                                    : 'text-error'
+                                }`}
+                              >
+                                {formatMoney(s.difference)}
+                              </span>
+                              {usdSummary && usdSummary.difference !== null && (
+                                <span
+                                  className={`text-[11px] font-semibold ${
+                                    parseFloat(usdSummary.difference) === 0
+                                      ? 'text-secondary'
+                                      : 'text-error'
+                                  }`}
+                                >
+                                  {formatMoney(usdSummary.difference, usdSummary.symbol)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="p-3 text-right">
+                          <Link
+                            href={`/caja/${s.id}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           >
-                            {formatMoney(s.difference)}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className="p-3 text-right">
-                        <Link
-                          href={`/caja/${s.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                          <span>Ver reporte</span>
-                          <span className="material-symbols-outlined text-[14px]">
-                            arrow_forward
-                          </span>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                            <span>Ver reporte</span>
+                            <span className="material-symbols-outlined text-[14px]">
+                              arrow_forward
+                            </span>
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -387,7 +526,11 @@ export default function Index({
 
       {/* CERRAR CAJA MODAL */}
       {showCloseModal && session && (
-        <CerrarCajaModal session={session} onClose={() => setShowCloseModal(false)} />
+        <CerrarCajaModal
+          session={session}
+          denominations={safeDenominations}
+          onClose={() => setShowCloseModal(false)}
+        />
       )}
     </SecurityLayout>
   );
@@ -431,20 +574,204 @@ function PaymentStatusBadge({
 }
 
 // ---------------------------------------------------------------------------
-// OPEN CASH SECTION (UC-27, RU-REC-11, RN-11)
+// DENOMINATION COUNT GRID (S9, S10)
 // ---------------------------------------------------------------------------
 
-function OpenCashSection() {
-  const form = useForm({
-    opening_amount: '0.00',
+function DenominationGrid({
+  currency,
+  label,
+  symbol,
+  values,
+  quantities,
+  onChange,
+  errors,
+  headerRight,
+  helperText,
+  footer,
+}: {
+  currency: CurrencyCode;
+  label: string;
+  symbol: string;
+  values: string[];
+  quantities: Record<string, string>;
+  onChange: (denomination: string, value: string) => void;
+  errors: Record<string, string | undefined>;
+  headerRight?: React.ReactNode;
+  helperText?: string;
+  footer?: React.ReactNode;
+}) {
+  const totalCents = useMemo(() => sumCountsCents(values, quantities), [values, quantities]);
+  const currencyError = errors[`counts.${currency}`];
+  const unmatchedErrors = useMemo(
+    () => getUnmatchedCurrencyErrors(errors, currency, values),
+    [errors, currency, values]
+  );
+
+  return (
+    <div className="flex flex-col rounded-xl border border-surface-container-high/70 bg-surface-container-low/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-container-high/50 px-4 py-3">
+        <div>
+          <h3 className="text-sm font-bold text-on-surface">
+            {label} ({symbol})
+          </h3>
+          {helperText && (
+            <p className="mt-0.5 text-[11px] text-on-surface-variant">{helperText}</p>
+          )}
+        </div>
+        {headerRight}
+      </div>
+
+      <div className="divide-y divide-surface-container-high/40 px-4 py-1">
+        <div className="grid grid-cols-12 items-center gap-2 py-2 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+          <span className="col-span-4">Denominación</span>
+          <span className="col-span-4 text-center">Cantidad</span>
+          <span className="col-span-4 text-right">Subtotal</span>
+        </div>
+
+        {values.map((denom) => {
+          const qty = parseQuantity(quantities[denom]);
+          const subtotalCents = toCents(denom) * qty;
+          const rowError = getDenominationError(errors, currency, denom);
+
+          return (
+            <div key={denom} className="py-1.5">
+              <div className="grid grid-cols-12 items-center gap-2">
+                <label
+                  htmlFor={`count-${currency}-${denom}`}
+                  className="col-span-4 text-xs font-semibold text-on-surface"
+                >
+                  {formatMoney(denom, symbol)}
+                </label>
+
+                <div className="col-span-4 flex justify-center">
+                  <input
+                    id={`count-${currency}-${denom}`}
+                    type="number"
+                    min={0}
+                    max={10000}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="0"
+                    aria-label={`Cantidad de ${formatMoney(denom, symbol)}`}
+                    value={quantities[denom] ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '' || /^\d+$/.test(val)) {
+                        onChange(denom, val);
+                      }
+                    }}
+                    className={`w-24 rounded-lg bg-surface-container-lowest px-2.5 py-1.5 text-center text-xs font-semibold text-on-surface focus:outline-none focus:ring-2 ${
+                      rowError ? 'ring-2 ring-error' : 'focus:ring-primary'
+                    }`}
+                  />
+                </div>
+
+                <span className="col-span-4 text-right text-xs font-semibold text-on-surface">
+                  {formatMoney(subtotalCents / 100, symbol)}
+                </span>
+              </div>
+
+              {rowError && (
+                <p className="mt-1 text-xs font-semibold text-error">{rowError}</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-auto border-t border-surface-container-high/50 bg-surface-container-low/80 px-4 py-3 rounded-b-xl">
+        <div className="flex items-center justify-between text-sm font-bold text-on-surface">
+          <span>
+            Total {label} ({symbol})
+          </span>
+          <span className="text-primary">{formatMoney(totalCents / 100, symbol)}</span>
+        </div>
+
+        {currencyError && (
+          <p className="mt-1.5 text-xs font-semibold text-error">{currencyError}</p>
+        )}
+
+        {unmatchedErrors.map((err, index) => (
+          <p key={index} className="mt-1 text-xs font-semibold text-error">
+            {err}
+          </p>
+        ))}
+
+        {footer && <div className="mt-2.5">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// OPEN CASH SECTION (S9, UC-27, RU-REC-11, RN-11)
+// ---------------------------------------------------------------------------
+
+interface OpenCashFormData {
+  currencies: CurrencyCode[];
+  counts: {
+    BOB: Record<string, number>;
+    USD?: Record<string, number>;
+  };
+  confirm_zero: boolean;
+}
+
+function OpenCashSection({
+  denominations,
+}: {
+  denominations: CurrencyDenominationOption[];
+}) {
+  const bobOption = useMemo(() => getDenominationOption(denominations, 'BOB'), [denominations]);
+  const usdOption = useMemo(() => getDenominationOption(denominations, 'USD'), [denominations]);
+
+  const [includeUsd, setIncludeUsd] = useState(false);
+  const [bobInputs, setBobInputs] = useState<Record<string, string>>({});
+  const [usdInputs, setUsdInputs] = useState<Record<string, string>>({});
+
+  const form = useForm<OpenCashFormData>({
+    currencies: ['BOB'],
+    counts: {
+      BOB: toIntCounts(bobOption.values, {}),
+    },
     confirm_zero: false,
   });
 
-  const parsedAmount = parseFloat(form.data.opening_amount || '0');
-  const isZeroAmount = isNaN(parsedAmount) || parsedAmount === 0;
+  const errors = form.errors as Record<string, string | undefined>;
+  const currenciesErrors = useMemo(() => {
+    const list: string[] = [];
+    if (errors.currencies) list.push(errors.currencies);
+    for (const [key, val] of Object.entries(errors)) {
+      if (key.startsWith('currencies.') && val) {
+        list.push(val);
+      }
+    }
+    return list;
+  }, [errors]);
+
+  const bobTotalCents = useMemo(
+    () => sumCountsCents(bobOption.values, bobInputs),
+    [bobOption.values, bobInputs]
+  );
+  const isZeroBob = bobTotalCents === 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    form.transform((data) => {
+      const currencies: CurrencyCode[] = includeUsd ? ['BOB', 'USD'] : ['BOB'];
+      const counts: OpenCashFormData['counts'] = {
+        BOB: toIntCounts(bobOption.values, bobInputs),
+      };
+      if (includeUsd) {
+        counts.USD = toIntCounts(usdOption.values, usdInputs);
+      }
+      return {
+        currencies,
+        counts,
+        confirm_zero: isZeroBob ? data.confirm_zero : false,
+      };
+    });
+
     form.post('/caja/abrir', {
       preserveScroll: true,
     });
@@ -460,40 +787,79 @@ function OpenCashSection() {
           <div>
             <h2 className="text-xl font-bold text-on-surface">Apertura de Turno de Caja</h2>
             <p className="mt-1 text-sm text-on-surface-variant">
-              No registra una caja abierta en este momento. Sin caja abierta no se pueden registrar cobros ni pagos (RN-11).
+              No registra una caja abierta en este momento. Registre el arqueo inicial por denominación para habilitar cobros y pagos (RN-11).
             </p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 max-w-lg space-y-4">
-        <div>
-          <label className="block text-sm font-semibold text-on-surface">
-            Monto inicial en efectivo (Bs) <span className="text-error">*</span>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        {/* Currency Toggle */}
+        <div className="rounded-xl border border-surface-container-high/60 bg-surface-container-low/50 p-3.5">
+          <label className="inline-flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-on-surface">
             <input
-              type="number"
-              step="0.01"
-              min="0"
-              required
-              value={form.data.opening_amount}
-              onChange={(e) => form.setData('opening_amount', e.target.value)}
-              placeholder="0.00"
-              className={inputClass}
+              type="checkbox"
+              checked={includeUsd}
+              onChange={(e) => setIncludeUsd(e.target.checked)}
+              className="rounded text-primary focus:ring-primary"
             />
+            <span>Incluir dólares (US$)</span>
           </label>
-          <span className="mt-1 block text-xs text-on-surface-variant">
-            Cuente el efectivo disponible en caja e ingrese el saldo inicial de apertura.
-          </span>
-          {form.errors.opening_amount && (
-            <span className="mt-1.5 block text-xs font-semibold text-error">
-              {form.errors.opening_amount}
-            </span>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            La caja siempre se abre en bolivianos (Bs). Active esta opción si inicia el turno con efectivo adicional en dólares.
+          </p>
+          {currenciesErrors.map((err, idx) => (
+            <p key={idx} className="mt-1.5 text-xs font-semibold text-error">
+              {err}
+            </p>
+          ))}
+        </div>
+
+        {/* Denomination Grids */}
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            includeUsd ? 'lg:grid-cols-2' : 'max-w-xl'
+          }`}
+        >
+          <DenominationGrid
+            currency="BOB"
+            label={bobOption.label}
+            symbol={bobOption.symbol}
+            values={bobOption.values}
+            quantities={bobInputs}
+            onChange={(denom, val) =>
+              setBobInputs((prev) => ({ ...prev, [denom]: val }))
+            }
+            errors={errors}
+            helperText="Cuente los billetes y monedas disponibles al iniciar el turno."
+          />
+
+          {includeUsd && (
+            <DenominationGrid
+              currency="USD"
+              label={usdOption.label}
+              symbol={usdOption.symbol}
+              values={usdOption.values}
+              quantities={usdInputs}
+              onChange={(denom, val) =>
+                setUsdInputs((prev) => ({ ...prev, [denom]: val }))
+              }
+              errors={errors}
+              helperText="Registre al menos un billete en dólares o desmarque la opción."
+            />
           )}
         </div>
 
+        {/* General counts error (e.g. session already open) */}
+        {errors.counts && (
+          <div className="rounded-xl bg-error-container p-3.5 text-xs font-bold text-on-error-container">
+            {errors.counts}
+          </div>
+        )}
+
         {/* Alt A: Confirmación apertura en Bs 0 */}
-        {isZeroAmount && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        {(isZeroBob || Boolean(errors.confirm_zero)) && (
+          <div className="max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-4">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -506,13 +872,13 @@ function OpenCashSection() {
                   Confirmar apertura con Bs 0,00 inicial
                 </span>
                 <p className="text-xs text-amber-800">
-                  Confirme que inicia el turno sin fondo de cambio ni efectivo en caja (Alt A, RN-11).
+                  Confirme que inicia el turno sin fondo de cambio ni efectivo en bolivianos (Alt A, RN-11).
                 </p>
               </div>
             </label>
-            {form.errors.confirm_zero && (
+            {errors.confirm_zero && (
               <span className="mt-1.5 block text-xs font-semibold text-error">
-                {form.errors.confirm_zero}
+                {errors.confirm_zero}
               </span>
             )}
           </div>
@@ -520,7 +886,7 @@ function OpenCashSection() {
 
         <button
           type="submit"
-          disabled={form.processing || (isZeroAmount && !form.data.confirm_zero)}
+          disabled={form.processing || (isZeroBob && !form.data.confirm_zero)}
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-on-primary shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]">lock_open</span>
@@ -536,6 +902,8 @@ function OpenCashSection() {
 // ---------------------------------------------------------------------------
 
 function ActiveSessionHeader({ session }: { session: CashSession }) {
+  const usdSummary = session.currencies?.find((c) => c.currency === 'USD');
+
   return (
     <section className="rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-6 shadow-xs">
       <div className="flex flex-col justify-between gap-4 border-b border-surface-container-high/40 pb-4 sm:flex-row sm:items-center">
@@ -575,7 +943,11 @@ function ActiveSessionHeader({ session }: { session: CashSession }) {
       </div>
 
       {/* Financial Metrics Cards */}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div
+        className={`mt-4 grid grid-cols-1 gap-4 ${
+          usdSummary ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+        }`}
+      >
         <div className="rounded-xl bg-surface-container-low p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             Monto Inicial en Efectivo
@@ -602,6 +974,20 @@ function ActiveSessionHeader({ session }: { session: CashSession }) {
             {formatMoney(session.expected_cash)}
           </p>
         </div>
+
+        {usdSummary && (
+          <div className="rounded-xl bg-surface-container-low p-4 border border-primary/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              Fondo en Dólares ({usdSummary.symbol})
+            </p>
+            <p className="mt-1 text-xl font-bold text-on-surface">
+              {formatMoney(usdSummary.expected, usdSummary.symbol)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-on-surface-variant">
+              Sin cobros en dólares
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1212,48 +1598,80 @@ function PagarSaldoModal({
 }
 
 // ---------------------------------------------------------------------------
-// CERRAR CAJA MODAL (S6, UC-28, RN-12)
+// CERRAR CAJA MODAL (S6, S10, UC-28, RN-12)
 // ---------------------------------------------------------------------------
 
 function CerrarCajaModal({
   session,
+  denominations,
   onClose,
 }: {
   session: CashSession;
+  denominations: CurrencyDenominationOption[];
   onClose: () => void;
 }) {
-  const [countedCash, setCountedCash] = useState('');
+  const sessionCurrencies = useMemo(() => getSessionCurrencies(session), [session]);
+
+  const [countsByCurrency, setCountsByCurrency] = useState<
+    Record<string, Record<string, string>>
+  >(() => {
+    const initial: Record<string, Record<string, string>> = {};
+    for (const curr of sessionCurrencies) {
+      initial[curr.currency] = {};
+    }
+    return initial;
+  });
   const [justification, setJustification] = useState('');
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
 
-  const expectedVal = parseFloat(session.expected_cash || '0');
-  const countedVal = parseFloat(countedCash || '0');
-  const isCountedEntered = countedCash.trim() !== '';
-  const difference = isCountedEntered ? countedVal - expectedVal : 0;
-  const hasDifference = isCountedEntered && Math.abs(difference) >= 0.01;
+  const currencySummaries = useMemo(() => {
+    return sessionCurrencies.map((curr) => {
+      const option = getDenominationOption(denominations, curr.currency);
+      const inputs = countsByCurrency[curr.currency] ?? {};
+      const expectedCents = toCents(curr.expected);
+      const countedCents = sumCountsCents(option.values, inputs);
+      const diffCents = countedCents - expectedCents;
+      return {
+        ...curr,
+        values: option.values,
+        inputs,
+        expectedCents,
+        countedCents,
+        diffCents,
+      };
+    });
+  }, [sessionCurrencies, denominations, countsByCurrency]);
+
+  const hasAnyDifference = currencySummaries.some((c) => c.diffCents !== 0);
+  const usdSessionSummary = sessionCurrencies.find((c) => c.currency === 'USD');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!isCountedEntered || isNaN(countedVal) || countedVal < 0) {
-      setClientErrors({ counted_cash: 'Debe ingresar el efectivo contado en caja.' });
-      return;
-    }
-
-    if (hasDifference && !justification.trim()) {
+    if (hasAnyDifference && !justification.trim()) {
       setClientErrors({
         justification: 'Justifique la diferencia para cerrar la caja (RN-12).',
       });
       return;
     }
 
+    setClientErrors({});
+
+    const payloadCounts: Record<string, Record<string, number>> = {};
+    for (const curr of currencySummaries) {
+      payloadCounts[curr.currency] = toIntCounts(curr.values, curr.inputs);
+    }
+
     router.post(
       '/caja/cerrar',
       {
-        counted_cash: countedVal.toFixed(2),
-        justification: hasDifference ? justification.trim() : null,
+        counts: payloadCounts,
+        justification: hasAnyDifference ? justification.trim() : null,
       },
       {
+        onStart: () => setSubmitting(true),
+        onFinish: () => setSubmitting(false),
         onSuccess: () => {
           onClose();
         },
@@ -1265,12 +1683,16 @@ function CerrarCajaModal({
   };
 
   return (
-    <Modal title="Cierre de Caja y Cuadre de Turno (RN-12)" onClose={onClose}>
+    <Modal
+      title="Cierre de Caja y Cuadre de Turno (RN-12)"
+      onClose={onClose}
+      maxWidthClass={sessionCurrencies.length > 1 ? 'max-w-4xl' : 'max-w-2xl'}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Session Totals Breakdown */}
         <div className="rounded-xl bg-surface-container-low p-4 text-xs space-y-2">
           <div className="flex justify-between">
-            <span className="text-on-surface-variant">Monto inicial en caja:</span>
+            <span className="text-on-surface-variant">Monto inicial en bolivianos:</span>
             <span className="font-semibold text-on-surface">
               {formatMoney(session.opening_amount)}
             </span>
@@ -1283,9 +1705,16 @@ function CerrarCajaModal({
           </div>
 
           <div className="border-t border-surface-container-high/40 pt-2 flex justify-between font-bold text-sm text-secondary">
-            <span>Efectivo esperado en caja:</span>
+            <span>Efectivo esperado en bolivianos:</span>
             <span>{formatMoney(session.expected_cash)}</span>
           </div>
+
+          {usdSessionSummary && (
+            <div className="flex justify-between font-bold text-sm text-primary">
+              <span>Efectivo esperado en dólares ({usdSessionSummary.symbol}):</span>
+              <span>{formatMoney(usdSessionSummary.expected, usdSessionSummary.symbol)}</span>
+            </div>
+          )}
 
           {/* Other methods summary */}
           <div className="border-t border-surface-container-high/40 pt-2 flex flex-wrap gap-2">
@@ -1300,70 +1729,92 @@ function CerrarCajaModal({
           </div>
         </div>
 
-        {/* Counted Cash Input */}
-        <div>
-          <label className="block text-sm font-semibold text-on-surface">
-            Efectivo real contado en caja (Bs) <span className="text-error">*</span>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              required
-              value={countedCash}
-              onChange={(e) => setCountedCash(e.target.value)}
-              placeholder="0.00"
-              className={inputClass}
-            />
-          </label>
-          <span className="mt-1 block text-xs text-on-surface-variant">
-            Cuente los billetes y monedas físicos en la caja e ingrese el total real.
-          </span>
-          {clientErrors.counted_cash && (
-            <span className="mt-1 block text-xs font-semibold text-error">
-              {clientErrors.counted_cash}
-            </span>
-          )}
+        {/* Denomination Count Grids per Currency */}
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            currencySummaries.length > 1 ? 'lg:grid-cols-2' : ''
+          }`}
+        >
+          {currencySummaries.map((curr) => {
+            const isExact = curr.diffCents === 0;
+            const isShortage = curr.diffCents < 0;
+
+            return (
+              <DenominationGrid
+                key={curr.currency}
+                currency={curr.currency}
+                label={curr.label}
+                symbol={curr.symbol}
+                values={curr.values}
+                quantities={curr.inputs}
+                onChange={(denom, val) =>
+                  setCountsByCurrency((prev) => ({
+                    ...prev,
+                    [curr.currency]: {
+                      ...(prev[curr.currency] ?? {}),
+                      [denom]: val,
+                    },
+                  }))
+                }
+                errors={clientErrors}
+                headerRight={
+                  <span className="rounded-lg bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface">
+                    Esperado:{' '}
+                    <strong className="text-secondary">
+                      {formatMoney(curr.expected, curr.symbol)}
+                    </strong>
+                  </span>
+                }
+                footer={
+                  <div
+                    className={`rounded-lg p-2.5 text-xs font-semibold ${
+                      isExact
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : isShortage
+                        ? 'bg-error-container text-on-error-container'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[16px]">
+                          {isExact ? 'check_circle' : 'warning'}
+                        </span>
+                        <span>
+                          {isExact
+                            ? 'Cuadrada exactamente'
+                            : isShortage
+                            ? 'Faltante'
+                            : 'Sobrante'}
+                        </span>
+                      </span>
+                      <span className="font-bold">
+                        {isShortage && '- '}
+                        {formatMoney(Math.abs(curr.diffCents) / 100, curr.symbol)}
+                      </span>
+                    </div>
+                  </div>
+                }
+              />
+            );
+          })}
         </div>
 
-        {/* Live Difference Display */}
-        {isCountedEntered && (
-          <div
-            className={`rounded-xl p-3.5 text-xs font-semibold ${
-              !hasDifference
-                ? 'bg-secondary-container text-on-secondary-container'
-                : difference < 0
-                ? 'bg-error-container text-on-error-container'
-                : 'bg-amber-100 text-amber-900'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[18px]">
-                  {!hasDifference ? 'check_circle' : 'warning'}
-                </span>
-                <span>
-                  {!hasDifference
-                    ? 'Caja cuadrada exactamente'
-                    : difference < 0
-                    ? 'Faltante de efectivo'
-                    : 'Sobrante de efectivo'}
-                </span>
-              </span>
-              <span className="font-bold text-sm">
-                {difference < 0 ? `- ${formatMoney(Math.abs(difference))}` : formatMoney(difference)}
-              </span>
-            </div>
+        {/* General server errors */}
+        {(clientErrors.cash || clientErrors.counts) && (
+          <div className="rounded-xl bg-error-container p-3 text-xs font-bold text-on-error-container">
+            {clientErrors.cash || clientErrors.counts}
           </div>
         )}
 
-        {/* Justification Textarea (mandatory when diff != 0) */}
-        {hasDifference && (
+        {/* Justification Textarea (mandatory when any currency diff != 0) */}
+        {(hasAnyDifference || Boolean(clientErrors.justification)) && (
           <div>
             <label className="block text-sm font-semibold text-on-surface">
               Justificación de la diferencia <span className="text-error">*</span>
               <textarea
                 rows={3}
-                required
+                required={hasAnyDifference}
                 value={justification}
                 onChange={(e) => setJustification(e.target.value)}
                 placeholder="Explique el motivo del faltante o sobrante detectado en el arqueo físico..."
@@ -1371,7 +1822,7 @@ function CerrarCajaModal({
               />
             </label>
             <span className="mt-0.5 block text-[11px] text-on-surface-variant">
-              Toda diferencia debe justificarse antes de cerrar el turno de caja (RN-12).
+              Toda diferencia en cualquiera de las monedas debe justificarse antes de cerrar el turno de caja (RN-12).
             </span>
             {clientErrors.justification && (
               <span className="mt-1 block text-xs font-semibold text-error">
@@ -1384,6 +1835,7 @@ function CerrarCajaModal({
         <ModalActions
           onClose={onClose}
           label="Confirmar cierre de caja"
+          disabled={submitting}
         />
       </form>
     </Modal>
@@ -1398,14 +1850,18 @@ function Modal({
   title,
   onClose,
   children,
+  maxWidthClass = 'max-w-2xl',
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  maxWidthClass?: string;
 }) {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-surface-container-lowest p-6 shadow-2xl">
+      <div
+        className={`max-h-[90vh] w-full ${maxWidthClass} overflow-y-auto rounded-2xl bg-surface-container-lowest p-6 shadow-2xl`}
+      >
         <div className="flex items-center justify-between border-b border-surface-container-high/40 pb-3">
           <h2 className="font-headline-md text-headline-md text-on-surface">{title}</h2>
           <button

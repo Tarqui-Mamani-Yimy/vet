@@ -1,6 +1,13 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { CashSession, Charge, ClinicSettings, PageProps } from '../../types';
+import {
+  CashCountRow,
+  CashCurrencySummary,
+  CashSession,
+  Charge,
+  ClinicSettings,
+  PageProps,
+} from '../../types';
 import { formatDateTime, formatMoney } from '../../utils/formatters';
 
 interface CierreProps extends PageProps {
@@ -14,10 +21,22 @@ export default function Cierre({ clinic, session, charges = [] }: CierreProps) {
     window.print();
   };
 
-  const diffNum = session.difference !== null ? parseFloat(session.difference) : 0;
-  const isExact = session.difference !== null && Math.abs(diffNum) < 0.01;
-  const isShortage = session.difference !== null && diffNum < -0.009;
-  const isSurplus = session.difference !== null && diffNum > 0.009;
+  const currencies: CashCurrencySummary[] =
+    session.currencies && session.currencies.length > 0
+      ? session.currencies
+      : [
+          {
+            currency: 'BOB',
+            label: 'Bolivianos',
+            symbol: 'Bs',
+            opening: session.opening_amount,
+            expected: session.expected_cash,
+            counted: session.counted_cash,
+            difference: session.difference,
+            opening_counts: [],
+            closing_counts: [],
+          },
+        ];
 
   return (
     <div className="min-h-screen bg-surface py-8 text-on-surface antialiased print:bg-white print:py-0 print:text-black">
@@ -119,76 +138,117 @@ export default function Cierre({ clinic, session, charges = [] }: CierreProps) {
           </div>
         </section>
 
-        {/* Arqueo de Efectivo (RN-12) */}
-        <section className="my-6">
-          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-outline print:text-black">
+        {/* Arqueo de Efectivo por Moneda (RN-12, S11) */}
+        <section className="my-6 space-y-6">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-outline print:text-black">
             Arqueo de Efectivo y Comparación (RN-12)
           </h2>
 
-          <div className="overflow-hidden rounded-xl border border-surface-container-high/80 print:border-black/30">
-            <table className="w-full text-left text-xs">
-              <tbody className="divide-y divide-surface-container-high/40 print:divide-black/20">
-                <tr>
-                  <td className="p-3 text-on-surface-variant print:text-neutral-700">
-                    Monto inicial en efectivo al abrir turno:
-                  </td>
-                  <td className="p-3 text-right font-semibold text-on-surface print:text-black">
-                    {formatMoney(session.opening_amount)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="p-3 text-on-surface-variant print:text-neutral-700">
-                    (+) Total de cobros en efectivo registrados durante el turno:
-                  </td>
-                  <td className="p-3 text-right font-semibold text-on-surface print:text-black">
-                    {formatMoney(session.cash_payments_total)}
-                  </td>
-                </tr>
-                <tr className="bg-surface-container-low font-bold print:bg-neutral-100">
-                  <td className="p-3 text-on-surface print:text-black">
-                    (=) Efectivo esperado en caja (Monto inicial + Cobros en efectivo):
-                  </td>
-                  <td className="p-3 text-right text-sm text-primary print:text-black">
-                    {formatMoney(session.expected_cash)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-semibold text-on-surface print:text-black">
-                    Efectivo físico real contado al cierre:
-                  </td>
-                  <td className="p-3 text-right text-sm font-bold text-on-surface print:text-black">
-                    {session.counted_cash !== null ? formatMoney(session.counted_cash) : '—'}
-                  </td>
-                </tr>
-                <tr
-                  className={`font-bold ${
-                    isExact
-                      ? 'bg-secondary-container/40 text-on-secondary-container'
-                      : isShortage
-                      ? 'bg-error-container/40 text-on-error-container'
-                      : 'bg-amber-100 text-amber-950'
-                  }`}
-                >
-                  <td className="p-3">
-                    Diferencia de arqueo (Contado vs Esperado):
-                  </td>
-                  <td className="p-3 text-right text-sm">
-                    {session.difference !== null ? (
-                      <span>
-                        {isShortage && `- `}
-                        {formatMoney(Math.abs(diffNum))}
-                        {isExact && ' (Cuadrada)'}
-                        {isShortage && ' (Faltante)'}
-                        {isSurplus && ' (Sobrante)'}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          {currencies.map((curr) => {
+            const diffNum = curr.difference !== null ? parseFloat(curr.difference) : 0;
+            const isExact = curr.difference !== null && Math.abs(diffNum) < 0.01;
+            const isShortage = curr.difference !== null && diffNum < -0.009;
+            const isSurplus = curr.difference !== null && diffNum > 0.009;
+
+            return (
+              <div key={curr.currency} className="space-y-3 print:break-inside-avoid">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-on-surface print:text-black">
+                    {curr.label} ({curr.symbol})
+                  </h3>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-surface-container-high/80 print:border-black/30">
+                  <table className="w-full text-left text-xs">
+                    <tbody className="divide-y divide-surface-container-high/40 print:divide-black/20">
+                      <tr>
+                        <td className="p-3 text-on-surface-variant print:text-neutral-700">
+                          Monto inicial en efectivo al abrir turno:
+                        </td>
+                        <td className="p-3 text-right font-semibold text-on-surface print:text-black">
+                          {formatMoney(curr.opening, curr.symbol)}
+                        </td>
+                      </tr>
+                      {curr.currency === 'BOB' && (
+                        <tr>
+                          <td className="p-3 text-on-surface-variant print:text-neutral-700">
+                            (+) Total de cobros en efectivo registrados durante el turno:
+                          </td>
+                          <td className="p-3 text-right font-semibold text-on-surface print:text-black">
+                            {formatMoney(session.cash_payments_total, curr.symbol)}
+                          </td>
+                        </tr>
+                      )}
+                      <tr className="bg-surface-container-low font-bold print:bg-neutral-100">
+                        <td className="p-3 text-on-surface print:text-black">
+                          {curr.currency === 'BOB'
+                            ? '(=) Efectivo esperado en caja (Monto inicial + Cobros en efectivo):'
+                            : '(=) Efectivo esperado en caja:'}
+                        </td>
+                        <td className="p-3 text-right text-sm text-primary print:text-black">
+                          {formatMoney(curr.expected, curr.symbol)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-semibold text-on-surface print:text-black">
+                          Efectivo físico real contado al cierre:
+                        </td>
+                        <td className="p-3 text-right text-sm font-bold text-on-surface print:text-black">
+                          {curr.counted !== null
+                            ? formatMoney(curr.counted, curr.symbol)
+                            : '—'}
+                        </td>
+                      </tr>
+                      <tr
+                        className={`font-bold ${
+                          curr.difference === null
+                            ? 'bg-surface-container-low text-on-surface'
+                            : isExact
+                            ? 'bg-secondary-container/40 text-on-secondary-container'
+                            : isShortage
+                            ? 'bg-error-container/40 text-on-error-container'
+                            : 'bg-amber-100 text-amber-950'
+                        }`}
+                      >
+                        <td className="p-3">
+                          Diferencia de arqueo (Contado vs Esperado):
+                        </td>
+                        <td className="p-3 text-right text-sm">
+                          {curr.difference !== null ? (
+                            <span>
+                              {isShortage && '- '}
+                              {formatMoney(Math.abs(diffNum), curr.symbol)}
+                              {isExact && ' (Cuadrada)'}
+                              {isShortage && ' (Faltante)'}
+                              {isSurplus && ' (Sobrante)'}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Opening and Closing Denomination Tables */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2">
+                  <DenominationCountTable
+                    title={`Detalle de apertura (${curr.symbol})`}
+                    symbol={curr.symbol}
+                    rows={curr.opening_counts}
+                    total={curr.opening}
+                  />
+                  <DenominationCountTable
+                    title={`Detalle de cierre (${curr.symbol})`}
+                    symbol={curr.symbol}
+                    rows={curr.closing_counts}
+                    total={curr.counted}
+                  />
+                </div>
+              </div>
+            );
+          })}
 
           {/* Justification if diff != 0 */}
           {session.justification && (
@@ -314,6 +374,69 @@ export default function Cierre({ clinic, session, charges = [] }: CierreProps) {
           </p>
         </footer>
       </div>
+    </div>
+  );
+}
+
+function DenominationCountTable({
+  title,
+  symbol,
+  rows,
+  total,
+}: {
+  title: string;
+  symbol: string;
+  rows: CashCountRow[];
+  total: string | null;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-surface-container-high/80 print:border-black/30">
+      <div className="border-b border-surface-container-high/40 bg-surface-container-low px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant print:border-black/20 print:bg-neutral-100 print:text-black">
+        {title}
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="p-3 text-xs text-on-surface-variant italic print:text-neutral-700">
+          Sin detalle por denominación
+        </p>
+      ) : (
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-surface-container-high/40 bg-surface-container-low/50 text-[11px] font-semibold uppercase text-on-surface-variant print:border-black/20 print:bg-neutral-50 print:text-black">
+            <tr>
+              <th className="px-3 py-2">Denominación</th>
+              <th className="px-3 py-2 text-right">Cantidad</th>
+              <th className="px-3 py-2 text-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-surface-container-high/30 print:divide-black/15">
+            {rows.map((row) => (
+              <tr key={row.denomination}>
+                <td className="px-3 py-1.5 font-medium text-on-surface print:text-black">
+                  {formatMoney(row.denomination, symbol)}
+                </td>
+                <td className="px-3 py-1.5 text-right font-mono text-on-surface print:text-black">
+                  {row.quantity}
+                </td>
+                <td className="px-3 py-1.5 text-right font-semibold text-on-surface print:text-black">
+                  {formatMoney(row.subtotal, symbol)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          {total !== null && (
+            <tfoot className="border-t border-surface-container-high/60 bg-surface-container-low/70 font-bold print:border-black/30 print:bg-neutral-100">
+              <tr>
+                <td colSpan={2} className="px-3 py-2 text-on-surface print:text-black">
+                  Total
+                </td>
+                <td className="px-3 py-2 text-right text-on-surface print:text-black">
+                  {formatMoney(total, symbol)}
+                </td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      )}
     </div>
   );
 }

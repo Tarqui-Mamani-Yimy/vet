@@ -3,18 +3,21 @@
  */
 
 /**
- * Format money in Bolivianos with comma as decimal separator.
- * Follows the contract: "Bs 150,00"
+ * Format money with the given currency symbol and comma as decimal separator.
+ * Defaults to Bolivianos ("Bs 150,00"); supports other symbols (e.g. "US$ 1.234,00").
  */
-export function formatMoney(amount: string | number | null | undefined): string {
+export function formatMoney(
+  amount: string | number | null | undefined,
+  symbol = 'Bs'
+): string {
   if (amount === null || amount === undefined || amount === '') {
-    return 'Bs 0,00';
+    return `${symbol} 0,00`;
   }
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
   if (isNaN(num)) {
-    return 'Bs 0,00';
+    return `${symbol} 0,00`;
   }
-  return `Bs ${num.toLocaleString('es-BO', {
+  return `${symbol} ${num.toLocaleString('es-BO', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

@@ -491,6 +491,33 @@ export interface TotalByMethod {
   total: string;
 }
 
+export type CurrencyCode = 'BOB' | 'USD';
+
+export interface CashCountRow {
+  denomination: string;
+  quantity: number;
+  subtotal: string;
+}
+
+export interface CashCurrencySummary {
+  currency: CurrencyCode;
+  label: string;
+  symbol: string;
+  opening: string;
+  expected: string;
+  counted: string | null;
+  difference: string | null;
+  opening_counts: CashCountRow[];
+  closing_counts: CashCountRow[];
+}
+
+export interface CurrencyDenominationOption {
+  currency: CurrencyCode;
+  label: string;
+  symbol: string;
+  values: string[];
+}
+
 export interface CashSession {
   id: number;
   status: 'abierta' | 'cerrada';
@@ -508,6 +535,7 @@ export interface CashSession {
   counted_cash: string | null;
   difference: string | null;
   justification: string | null;
+  currencies: CashCurrencySummary[];
 }
 
 export interface ChargeItem {
