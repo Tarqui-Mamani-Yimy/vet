@@ -372,6 +372,17 @@ class SecurityBackendTest extends TestCase
         );
     }
 
+    public function test_login_page_shows_only_the_configured_clinic_name(): void
+    {
+        config(['clinic.name' => 'Clínica Huellitas', 'clinic.nit' => '123456', 'clinic.address' => 'Calle 1']);
+
+        $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Auth/Login')
+            ->where('clinicName', 'Clínica Huellitas')
+            ->missing('clinic')
+        );
+    }
+
     public function test_audit_action_filter_offers_every_system_action_with_labels_and_filters_by_it(): void
     {
         $admin = $this->makeUser(['role' => Role::Administrador]);
