@@ -34,7 +34,7 @@ class VaccineReminderMail extends Mailable implements ShouldQueue
 
         return new Content(
             view: 'emails.vaccine-reminder',
-            with: ['clinic' => ClinicSettings::make(), 'pet' => $this->pet, 'owner' => $this->pet->owner, 'applications' => $applications],
+            with: ['clinic' => ClinicSettings::make(), 'pet' => $this->pet, 'owner' => $this->pet->owner, 'dueApplications' => $applications],
         );
     }
 }
