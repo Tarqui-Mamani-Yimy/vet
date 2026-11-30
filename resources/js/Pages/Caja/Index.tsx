@@ -181,6 +181,61 @@ export default function Index({
     });
   }, [pendingAttentions, activeFilter, searchTerm]);
 
+  const renderAttentionActions = (att: PendingAttention) => (
+    <>
+                          {att.payment_status === 'pendiente' && (
+                            <button
+                              type="button"
+                              onClick={() => setCobrarAttention(att)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary shadow-xs hover:bg-primary/90 transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">
+                                payments
+                              </span>
+                              <span>Cobrar</span>
+                            </button>
+                          )}
+
+                          {att.payment_status === 'pago_parcial' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setPagarSaldoAttention(att)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-secondary px-3 py-1.5 text-xs font-bold text-on-secondary shadow-xs hover:bg-secondary/90 transition-colors"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">
+                                  attach_money
+                                </span>
+                                <span>Pagar saldo</span>
+                              </button>
+                              {att.charge_id && (
+                                <Link
+                                  href={`/cobros/${att.charge_id}/comprobante`}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors"
+                                  title="Ver comprobante emitido"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">
+                                    receipt
+                                  </span>
+                                </Link>
+                              )}
+                            </>
+                          )}
+
+                          {att.payment_status === 'pagada' && att.charge_id && (
+                            <Link
+                              href={`/cobros/${att.charge_id}/comprobante`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">
+                                receipt
+                              </span>
+                              <span>Ver comprobante</span>
+                            </Link>
+                          )}
+    </>
+  );
+
   return (
     <SecurityLayout currentView="caja">
       <Head title="Caja y Cobros - VetCare OS" />
@@ -286,8 +341,35 @@ export default function Index({
               </div>
             </div>
 
-            {/* Table */}
-            <div className="overflow-x-auto">
+            {/* Cards (phones, tablets and small laptops) */}
+            <div className="space-y-3 p-4 xl:hidden">
+              {filteredAttentions.map((att) => (
+                <article key={att.consultation_id} className="rounded-xl border border-surface-container-high/60 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-on-surface">
+                        {att.pet.name} <span className="text-xs font-normal text-on-surface-variant">· {att.pet.species_label}</span>
+                      </p>
+                      <p className="text-xs text-on-surface-variant">{att.owner.full_name}</p>
+                    </div>
+                    <PaymentStatusBadge status={att.payment_status} label={att.payment_status_label} />
+                  </div>
+                  <p className="mt-1 text-[11px] text-on-surface-variant">
+                    #{att.consultation_id.toString().padStart(5, '0')} · {formatDateTime(att.closed_at)} · {att.vet.name}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-on-surface">{att.balance ? `Saldo ${formatMoney(att.balance)}` : ''}</span>
+                    <div className="flex flex-wrap items-center gap-2">{renderAttentionActions(att)}</div>
+                  </div>
+                </article>
+              ))}
+              {filteredAttentions.length === 0 && (
+                <p className="p-6 text-center text-sm text-on-surface-variant">No se encontraron atenciones médicas para el filtro seleccionado.</p>
+              )}
+            </div>
+
+            {/* Table (wide screens) */}
+            <div className="hidden overflow-x-auto xl:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface-container-low text-xs font-semibold uppercase text-on-surface-variant">
                   <tr>
@@ -328,60 +410,11 @@ export default function Index({
                         <PaymentStatusBadge status={att.payment_status} label={att.payment_status_label} />
                       </td>
                       <td className="p-4 font-semibold text-on-surface">
-                        {formatMoney(att.balance)}
+                        {att.charge_id ? formatMoney(att.balance) : '—'}
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {att.payment_status === 'pendiente' && (
-                            <button
-                              type="button"
-                              onClick={() => setCobrarAttention(att)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary shadow-xs hover:bg-primary/90 transition-colors"
-                            >
-                              <span className="material-symbols-outlined text-[16px]">
-                                payments
-                              </span>
-                              <span>Cobrar</span>
-                            </button>
-                          )}
-
-                          {att.payment_status === 'pago_parcial' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setPagarSaldoAttention(att)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-secondary px-3 py-1.5 text-xs font-bold text-on-secondary shadow-xs hover:bg-secondary/90 transition-colors"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">
-                                  attach_money
-                                </span>
-                                <span>Pagar saldo</span>
-                              </button>
-                              {att.charge_id && (
-                                <Link
-                                  href={`/cobros/${att.charge_id}/comprobante`}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors"
-                                  title="Ver comprobante emitido"
-                                >
-                                  <span className="material-symbols-outlined text-[16px]">
-                                    receipt
-                                  </span>
-                                </Link>
-                              )}
-                            </>
-                          )}
-
-                          {att.payment_status === 'pagada' && att.charge_id && (
-                            <Link
-                              href={`/cobros/${att.charge_id}/comprobante`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors"
-                            >
-                              <span className="material-symbols-outlined text-[16px]">
-                                receipt
-                              </span>
-                              <span>Ver comprobante</span>
-                            </Link>
-                          )}
+                          {renderAttentionActions(att)}
                         </div>
                       </td>
                     </tr>

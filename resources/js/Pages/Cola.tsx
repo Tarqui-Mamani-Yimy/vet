@@ -70,7 +70,36 @@ export default function Cola({ queue, vets, filters, canAddToQueue }: QueueProps
           </label>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest shadow-xs">
+        <div className="space-y-3 xl:hidden">
+          {queue.map((item) => (
+            <article key={item.id} className="flex items-start gap-3 rounded-2xl border border-surface-container-high/60 bg-surface-container-lowest p-4 shadow-xs">
+              <span className="text-2xl font-extrabold text-primary">#{item.position}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-on-surface">
+                  {item.pet.name} <span className="text-xs font-normal text-on-surface-variant">· {item.pet.species_label}</span>
+                </p>
+                <p className="text-xs text-on-surface-variant">{item.owner.full_name} · {item.vet.name}</p>
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Llegó {item.arrived_at ? new Date(item.arrived_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '—'} · espera {item.arrived_at ? formatWait(item.arrived_at) : '—'}
+                </p>
+                {isVet && (
+                  <Link
+                    href={`/mascotas/${item.pet.id}/historia?appointment_id=${item.id}`}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-on-primary"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">stethoscope</span>
+                    <span>Atender</span>
+                  </Link>
+                )}
+              </div>
+            </article>
+          ))}
+          {queue.length === 0 && (
+            <p className="rounded-2xl bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">No hay pacientes en espera.</p>
+          )}
+        </div>
+
+        <div className="hidden overflow-hidden rounded-2xl xl:block border border-surface-container-high/60 bg-surface-container-lowest shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-container-low text-xs font-semibold uppercase text-on-surface-variant">
