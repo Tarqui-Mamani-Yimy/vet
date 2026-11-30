@@ -250,13 +250,10 @@ export default function Pendientes({
                         </Link>
                         <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-on-surface-variant">
                           {item.owner.phone && (
-                            <a
-                              href={`tel:${item.owner.phone}`}
-                              className="inline-flex items-center gap-1 hover:text-primary"
-                            >
-                              <span className="material-symbols-outlined text-[13px]">call</span>
+                            <span className="inline-flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">call</span>
                               <span>{item.owner.phone}</span>
-                            </a>
+                            </span>
                           )}
                           {item.owner.email && (
                             <a

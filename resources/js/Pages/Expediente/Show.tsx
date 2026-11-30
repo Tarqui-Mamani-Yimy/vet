@@ -427,16 +427,9 @@ export default function Show({
                 </div>
               </div>
 
-              {/* Quick Contact Buttons */}
+              {/* Quick contact: WhatsApp only (desktop PCs cannot place phone calls) */}
+              {whatsappUrl(owner.phone) && (
               <div className="mt-3 flex gap-2 border-t border-surface-container-high/40 pt-3">
-                <a
-                  href={`tel:${owner.phone}`}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-surface-container-high/80 bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[16px] text-primary">call</span>
-                  <span>Llamar</span>
-                </a>
-                {whatsappUrl(owner.phone) && (
                   <a
                     href={whatsappUrl(owner.phone) ?? undefined}
                     target="_blank"
@@ -446,8 +439,8 @@ export default function Show({
                     <span className="material-symbols-outlined text-[16px]">chat</span>
                     <span>WhatsApp</span>
                   </a>
-                )}
               </div>
+              )}
             </div>
           </div>
         </section>

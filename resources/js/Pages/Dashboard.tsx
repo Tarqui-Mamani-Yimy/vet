@@ -419,14 +419,10 @@ export default function Dashboard({
                         <td className="px-4 py-3 text-on-surface">{item.owner.full_name}</td>
                         <td className="px-4 py-3">
                           {item.owner.phone ? (
-                            <a
-                              href={`tel:${item.owner.phone}`}
-                              className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
-                              title={`Llamar a ${item.owner.full_name}`}
-                            >
-                              <span className="material-symbols-outlined text-[14px]">call</span>
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-on-surface">
+                              <span className="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">call</span>
                               <span>{item.owner.phone}</span>
-                            </a>
+                            </span>
                           ) : (
                             <span className="text-xs text-outline">—</span>
                           )}
