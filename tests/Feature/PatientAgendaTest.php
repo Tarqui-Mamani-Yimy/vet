@@ -335,6 +335,20 @@ class PatientAgendaTest extends TestCase
         ])->assertSessionHasErrors('pet_id');
     }
 
+    public function test_pet_discharge_requires_a_reason_and_a_date_not_in_the_future(): void
+    {
+        $pet = Pet::factory()->for(Owner::factory())->create();
+
+        $this->actingAs($this->makeUser(Role::Recepcionista))
+            ->post("/mascotas/{$pet->id}/estado", ['status' => 'baja', 'date' => now()->addDay()->toDateString(), 'reason' => ''])
+            ->assertSessionHasErrors([
+                'reason' => 'El campo motivo es obligatorio.',
+                'date' => 'El campo fecha debe ser una fecha anterior o igual a hoy.',
+            ]);
+
+        $this->assertSame('activo', $pet->fresh()->status->value);
+    }
+
     public function test_only_veterinarians_can_register_death(): void
     {
         $owner = Owner::factory()->create();

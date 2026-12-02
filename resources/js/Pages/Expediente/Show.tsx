@@ -21,7 +21,7 @@ import {
   VaccineApplication,
   WeightPoint,
 } from '../../types';
-import { formatMoney, whatsappUrl } from '../../utils/formatters';
+import { formatMoney, todayLocal, whatsappUrl } from '../../utils/formatters';
 
 interface ExpedienteShowProps extends PageProps {
   pet: Pet & { current_weight: number | null };
@@ -3069,7 +3069,7 @@ function ApplyVaccineModal({
     vaccine_id: initialVaccineId as string | number,
     consultation_id: '' as string | number,
     lot_number: '',
-    applied_at: new Date().toISOString().slice(0, 10),
+    applied_at: todayLocal(),
     next_dose_date: '',
     notes: '',
   });
@@ -3206,7 +3206,7 @@ function ApplyVaccineModal({
                   <input
                     type="date"
                     required
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={todayLocal()}
                     value={form.data.applied_at}
                     onChange={(e) => form.setData('applied_at', e.target.value)}
                     className={inputClass}

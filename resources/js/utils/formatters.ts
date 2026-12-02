@@ -24,6 +24,17 @@ export function formatMoney(
 }
 
 /**
+ * Today's date as YYYY-MM-DD in the browser's local timezone. Unlike
+ * `new Date().toISOString()`, it does not jump to tomorrow after 20:00 in Bolivia (UTC-4).
+ */
+export function todayLocal(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
  * Format date string into readable Spanish format.
  */
 export function formatDate(dateString: string | null | undefined): string {

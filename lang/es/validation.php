@@ -280,4 +280,14 @@ return [
         'weight' => 'peso',
     ],
 
+    /*
+    | Displayable values for relative date keywords used by date rules (e.g. before_or_equal:today).
+    */
+
+    'values' => [
+        'applied_at' => ['today' => 'hoy'],
+        'birth_date' => ['today' => 'hoy'],
+        'date' => ['today' => 'hoy'],
+    ],
+
 ];
