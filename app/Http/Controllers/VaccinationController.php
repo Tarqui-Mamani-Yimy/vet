@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\AuditAction;
 use App\Http\Requests\StoreVaccineApplicationRequest;
 use App\Mail\VaccineCardMail;
+use App\Mail\VaccineReminderMail;
 use App\Models\Pet;
 use App\Models\Vaccine;
 use App\Models\VaccineApplication;
 use App\Services\AuditLogger;
 use App\Services\NextDoseCalculator;
+use App\Services\VaccineAlertService;
 use App\Support\ClinicSettings;
 use App\Support\OwnerPetData;
 use App\Support\VaccineApplicationData;
@@ -107,6 +109,23 @@ class VaccinationController extends Controller
         ]);
 
         return back()->with('success', "Se envió el carnet de vacunas a {$email}.");
+    }
+
+    public function emailReminder(Request $request, Pet $pet, VaccineAlertService $alertService, AuditLogger $auditLogger): RedirectResponse
+    {
+        $dueApplications = $alertService->dueApplications($pet);
+        if ($dueApplications->isEmpty()) {
+            return back()->with('error', 'El paciente no tiene vacunas pendientes.');
+        }
+        $email = $pet->loadMissing('owner')->owner->email;
+
+        Mail::to($email)->queue(new VaccineReminderMail($pet, $dueApplications));
+        VaccineApplication::query()->whereKey($dueApplications->modelKeys())->update(['reminder_sent_at' => now()]);
+        $auditLogger->log($request->user(), 'historia_clinica', AuditAction::VaccineReminderEmailed, 'Envió un recordatorio de vacunas al propietario por correo.', newValues: [
+            'pet_id' => $pet->id, 'email' => $email, 'vaccine_application_ids' => $dueApplications->modelKeys(),
+        ]);
+
+        return back()->with('success', "Se envió el recordatorio de vacunas a {$email}.");
     }
 
     public function certificate(VaccineApplication $application): Response

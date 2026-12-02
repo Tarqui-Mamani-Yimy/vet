@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import { Option, PageProps, PendingVaccineItem } from '../../types';
 
@@ -24,6 +24,20 @@ export default function Pendientes({
   const [fromDate, setFromDate] = useState(filters.from || '');
   const [toDate, setToDate] = useState(filters.to || '');
   const [selectedSpecies, setSelectedSpecies] = useState(filters.species || '');
+  const { auth } = usePage<PageProps>().props;
+  const canSchedule = auth.user?.role === 'administrador' || auth.user?.role === 'recepcionista';
+  const [sendingPetId, setSendingPetId] = useState<number | null>(null);
+
+  const sendReminder = (item: PendingVaccineItem) => {
+    if (!window.confirm(`¿Enviar a ${item.owner.email} un recordatorio con las vacunas pendientes de ${item.pet.name}?`)) {
+      return;
+    }
+    router.post(`/mascotas/${item.pet.id}/vacunas/recordatorio`, {}, {
+      preserveScroll: true,
+      onStart: () => setSendingPetId(item.pet.id),
+      onFinish: () => setSendingPetId(null),
+    });
+  };
 
   const handleFilter = (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,7 +194,7 @@ export default function Pendientes({
                   <th className="p-4">Vacuna / Biológico</th>
                   <th className="p-4">Paciente</th>
                   <th className="p-4">Propietario / Contacto</th>
-                  <th className="p-4 text-right">Acción</th>
+                  {canSchedule && <th className="p-4 text-right">Acción</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container-high/30">
@@ -267,15 +281,33 @@ export default function Pendientes({
                         </div>
                       </td>
 
-                      <td className="p-4 text-right">
-                        <Link
-                          href={`/agenda?pet_id=${item.pet.id}`}
-                          className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-on-primary hover:bg-primary/90 transition-colors shadow-xs"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">event</span>
-                          <span>Agendar cita</span>
-                        </Link>
-                      </td>
+                      {canSchedule && (
+                        <td className="p-4">
+                          <div className="flex flex-col items-end gap-1.5">
+                            <Link
+                              href={`/agenda?${new URLSearchParams({ pet_id: String(item.pet.id), reason: `Vacunación: ${item.vaccine_name}` })}`}
+                              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-on-primary hover:bg-primary/90 transition-colors shadow-xs"
+                            >
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>
+                              <span>Agendar cita</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => sendReminder(item)}
+                              disabled={sendingPetId === item.pet.id}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-secondary-container px-3 py-1.5 text-xs font-bold text-on-secondary-container transition-colors hover:bg-secondary-container/80 disabled:cursor-wait disabled:opacity-60"
+                            >
+                              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">forward_to_inbox</span>
+                              <span>{sendingPetId === item.pet.id ? 'Enviando…' : 'Enviar recordatorio'}</span>
+                            </button>
+                            {item.reminder_sent_at && (
+                              <span className="text-[11px] text-on-surface-variant">
+                                Último envío: {new Date(item.reminder_sent_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -283,7 +315,7 @@ export default function Pendientes({
                 {items.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={canSchedule ? 6 : 5}
                       className="p-12 text-center text-sm text-on-surface-variant"
                     >
                       <span className="material-symbols-outlined mx-auto mb-2 block text-[36px] text-outline">

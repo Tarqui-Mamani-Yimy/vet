@@ -479,6 +479,7 @@ export interface PendingVaccineItem {
   status: 'vencida' | 'proxima';
   status_label: string;
   days: number;
+  reminder_sent_at?: string | null;
 }
 
 // Phase 6 - Services, Clinic Data, Cashier, Charges, Exchange Rate

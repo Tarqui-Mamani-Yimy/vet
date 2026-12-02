@@ -5,12 +5,15 @@ namespace Tests\Feature;
 use App\Enums\PetStatus;
 use App\Enums\Role;
 use App\Enums\Species;
+use App\Mail\VaccineReminderMail;
 use App\Models\Consultation;
 use App\Models\Owner;
 use App\Models\Pet;
 use App\Models\User;
+use App\Models\VaccineApplication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -220,6 +223,48 @@ class VaccinationTest extends TestCase
                 ->has('clinic.name')->where('application.id', $applicationId)->has('pet.id')->has('owner.full_name')
                 ->has('issued_at'));
         $this->get('/mascotas/'.$pet->id.'/carnet-vacunas')->assertInertia(fn (Assert $page) => $page->has('applications', 1));
+    }
+
+    public function test_receptionist_emails_a_vaccine_reminder_for_every_due_vaccine_of_the_pet(): void
+    {
+        Mail::fake();
+        $admin = $this->makeUser(Role::Administrador);
+        $rabies = $this->createVaccine($admin, ['doses_count' => 1, 'requires_booster' => true]);
+        $parvo = $this->createVaccine($admin, ['name' => 'Parvovirus', 'doses_count' => 1, 'requires_booster' => true]);
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $overdueId = $this->createApplicationRow($pet, $rabies, $vet, ['next_dose_date' => now()->subDays(3)->toDateString()]);
+        $upcomingId = $this->createApplicationRow($pet, $parvo, $vet, ['next_dose_date' => now()->addDays(10)->toDateString()]);
+        $receptionist = $this->makeUser(Role::Recepcionista);
+
+        $this->actingAs($receptionist)->from('/vacunas/pendientes')
+            ->post('/mascotas/'.$pet->id.'/vacunas/recordatorio')
+            ->assertRedirect('/vacunas/pendientes')
+            ->assertSessionHas('success', 'Se envió el recordatorio de vacunas a '.$pet->owner->email.'.');
+
+        Mail::assertQueued(VaccineReminderMail::class, fn (VaccineReminderMail $mail): bool => $mail->hasTo($pet->owner->email)
+            && $mail->pet->is($pet)
+            && $mail->applications->modelKeys() == [$overdueId, $upcomingId]);
+        $this->assertNotNull(VaccineApplication::query()->findOrFail($overdueId)->reminder_sent_at);
+        $this->assertNotNull(VaccineApplication::query()->findOrFail($upcomingId)->reminder_sent_at);
+        $this->assertDatabaseHas('audit_logs', ['user_id' => $receptionist->id, 'action' => 'vaccine_reminder_emailed']);
+        $this->get('/vacunas/pendientes')->assertInertia(fn (Assert $page) => $page
+            ->whereNot('items.0.reminder_sent_at', null)->whereNot('items.1.reminder_sent_at', null));
+    }
+
+    public function test_vaccine_reminder_is_refused_without_due_vaccines_and_for_veterinarians(): void
+    {
+        Mail::fake();
+        $pet = $this->makePet();
+
+        $this->actingAs($this->makeUser(Role::Recepcionista))->from('/vacunas/pendientes')
+            ->post('/mascotas/'.$pet->id.'/vacunas/recordatorio')
+            ->assertRedirect('/vacunas/pendientes')
+            ->assertSessionHas('error', 'El paciente no tiene vacunas pendientes.');
+        $this->actingAs($this->makeUser(Role::Veterinario))
+            ->post('/mascotas/'.$pet->id.'/vacunas/recordatorio')->assertForbidden();
+
+        Mail::assertNothingQueued();
     }
 
     private function makeUser(Role $role): User

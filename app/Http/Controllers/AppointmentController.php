@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\AuditAction;
+use App\Enums\PetStatus;
 use App\Enums\Role;
 use App\Http\Requests\CancelAppointmentRequest;
 use App\Http\Requests\RegisterArrivalRequest;
@@ -12,6 +13,7 @@ use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\StoreWalkInRequest;
 use App\Mail\AppointmentMail;
 use App\Models\Appointment;
+use App\Models\Pet;
 use App\Models\User;
 use App\Services\AppointmentScheduler;
 use App\Services\AuditLogger;
@@ -30,6 +32,8 @@ class AppointmentController extends Controller
         $filters = $request->validate([
             'date' => ['nullable', 'date'],
             'vet_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', Role::Veterinario->value)],
+            'pet_id' => ['nullable', 'integer'],
+            'reason' => ['nullable', 'string', 'max:255'],
         ]);
         $date = $filters['date'] ?? now()->toDateString();
         $vetId = $filters['vet_id'] ?? ($request->user()->role === Role::Veterinario ? $request->user()->id : null);
@@ -44,7 +48,33 @@ class AppointmentController extends Controller
             'vets' => $this->vets(),
             'filters' => ['date' => $date, 'vet_id' => $vetId],
             'slots' => $vetId === null ? [] : $scheduler->availableSlots((int) $vetId, $date),
+            'preselected' => $this->preselectedAppointment($request->user(), $filters),
         ]);
+    }
+
+    /**
+     * Pet and reason to prefill the new-appointment form, e.g. when coming from the pending vaccines list.
+     *
+     * @param  array{pet_id?: int|null, reason?: string|null}  $filters
+     * @return array{pet: array{id: int, name: string, species_label: string, owner: array{id: int, full_name: string}}, reason: string|null}|null
+     */
+    private function preselectedAppointment(User $user, array $filters): ?array
+    {
+        if (! in_array($user->role, [Role::Administrador, Role::Recepcionista], true) || empty($filters['pet_id'])) {
+            return null;
+        }
+        $pet = Pet::query()->with('owner')->where('status', PetStatus::Activo)->find($filters['pet_id']);
+        if ($pet === null) {
+            return null;
+        }
+
+        return [
+            'pet' => [
+                'id' => $pet->id, 'name' => $pet->name, 'species_label' => $pet->species->label(),
+                'owner' => ['id' => $pet->owner->id, 'full_name' => $pet->owner->full_name],
+            ],
+            'reason' => $filters['reason'] ?? null,
+        ];
     }
 
     public function availableSlots(Request $request, AppointmentScheduler $scheduler): JsonResponse

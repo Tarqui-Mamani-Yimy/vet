@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/citas/{appointment}/cancelar', [AppointmentController::class, 'cancel'])->name('appointments.cancel');
             Route::post('/citas/{appointment}/llegada', [AppointmentController::class, 'arrival'])->name('appointments.arrival');
             Route::post('/atencion-sin-cita', [AppointmentController::class, 'walkIn'])->name('appointments.walk-in');
+            Route::post('/mascotas/{pet}/vacunas/recordatorio', [VaccinationController::class, 'emailReminder'])->name('vaccinations.reminder.email');
         });
         Route::post('/mascotas/{pet}/estado', [PetController::class, 'updateStatus'])->name('pets.status');
         Route::get('/profile/password', [PasswordController::class, 'edit'])->name('profile.password.edit');

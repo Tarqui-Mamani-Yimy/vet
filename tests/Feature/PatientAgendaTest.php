@@ -408,6 +408,26 @@ class PatientAgendaTest extends TestCase
             ->count());
     }
 
+    public function test_agenda_preselects_the_requested_pet_for_staff_who_can_schedule(): void
+    {
+        $pet = Pet::factory()->for(Owner::factory())->create();
+
+        $this->actingAs($this->makeUser(Role::Recepcionista))
+            ->get('/agenda?pet_id='.$pet->id.'&reason=Vacunación: Rabia')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Agenda')
+            ->where('preselected.pet.id', $pet->id)
+            ->where('preselected.pet.name', $pet->name)
+            ->where('preselected.pet.owner.full_name', $pet->owner->full_name)
+            ->where('preselected.reason', 'Vacunación: Rabia'));
+
+        $this->actingAs($this->makeUser(Role::Veterinario))
+            ->get('/agenda?pet_id='.$pet->id)
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('preselected', null));
+
+        $this->actingAs($this->makeUser(Role::Recepcionista))->get('/agenda')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('preselected', null));
+    }
+
     private function makeUser(Role $role): User
     {
         return User::factory()->create(['role' => $role]);

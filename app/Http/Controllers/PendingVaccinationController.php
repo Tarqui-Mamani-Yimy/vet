@@ -46,6 +46,7 @@ class PendingVaccinationController extends Controller
                         'status' => $alert['status'],
                         'status_label' => $alert['status_label'],
                         'days' => $alert['days'],
+                        'reminder_sent_at' => $alert['reminder_sent_at'],
                     ];
                 }, array_filter($alertService->forPet($pet), fn (array $alert): bool => ($from === null || $alert['next_dose_date'] >= $from) && $alert['next_dose_date'] <= $to
                 ));
