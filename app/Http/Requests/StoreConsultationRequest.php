@@ -22,10 +22,7 @@ class StoreConsultationRequest extends FormRequest
         $pet = $this->route('pet');
 
         return [
-            'appointment_id' => [
-                'nullable', 'integer',
-                Rule::exists('appointments', 'id')->where('pet_id', $pet instanceof Pet ? $pet->id : null),
-            ],
+            'appointment_id' => ['required', 'integer'],
             'reason' => ['required', 'string', 'max:2000'],
             'anamnesis' => ['required', 'string', 'max:5000'],
             'weight' => ['required', 'numeric', 'between:0.01,200', 'decimal:0,2'],
@@ -36,6 +33,12 @@ class StoreConsultationRequest extends FormRequest
             'diagnosis' => ['nullable', 'string', 'max:5000', 'required_with:diagnosis_type'],
             'diagnosis_type' => ['nullable', Rule::enum(DiagnosisType::class), 'required_with:diagnosis'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['appointment_id.required' => 'Inicie la consulta desde la cola de atención con «Atender».'];
     }
 
     /** @return array<int, callable(Validator): void> */

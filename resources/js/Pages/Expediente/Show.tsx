@@ -29,6 +29,7 @@ interface ExpedienteShowProps extends PageProps {
   background: BackgroundEntry[];
   consultations: Consultation[];
   appointment: { id: number; reason: string } | null;
+  openConsultationId?: number | null;
   diagnosisTypes: Option[];
   noteTypes: Option[];
   backgroundTypes: Option[];
@@ -86,6 +87,7 @@ export default function Show({
   background = [],
   consultations = [],
   appointment = null,
+  openConsultationId = null,
   diagnosisTypes = defaultDiagnosisTypes,
   noteTypes = defaultNoteTypes,
   backgroundTypes = defaultBackgroundTypes,
@@ -213,9 +215,17 @@ export default function Show({
               <button
                 type="button"
                 onClick={() => setShowNewConsultation(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-xs transition-colors hover:bg-primary/90"
+                disabled={appointment === null}
+                title={
+                  appointment !== null
+                    ? undefined
+                    : openConsultationId !== null
+                      ? `Ya hay una consulta abierta (#${openConsultationId}). Ciérrela antes de iniciar otra.`
+                      : 'Inicie la consulta desde la Cola de atención con «Atender».'
+                }
+                className="relative inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-xs transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[18px]">medical_services</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{appointment === null ? 'lock' : 'medical_services'}</span>
                 <span>Nueva Consulta</span>
               </button>
             )}
@@ -231,6 +241,17 @@ export default function Show({
             )}
           </div>
         </div>
+
+        {isVet && !isPetBlocked && appointment === null && (
+          <div className="flex items-center gap-3 rounded-2xl border border-surface-container-high/60 bg-surface-container-low p-4 text-sm text-on-surface-variant">
+            <span className="material-symbols-outlined text-[22px] text-outline" aria-hidden="true">lock</span>
+            <p>
+              {openConsultationId !== null
+                ? <>Este paciente ya tiene una consulta abierta (<strong className="font-semibold text-on-surface">#{openConsultationId}</strong>). Ciérrela antes de iniciar otra.</>
+                : <>Para iniciar una consulta, atienda al paciente desde la <Link href="/cola" className="font-semibold text-primary hover:underline">Cola de atención</Link> con «Atender».</>}
+            </p>
+          </div>
+        )}
 
         {/* Appointment Banner when arrived from Queue */}
         {appointment && (

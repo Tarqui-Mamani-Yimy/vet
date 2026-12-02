@@ -88,11 +88,52 @@ class ClinicalHistoryTest extends TestCase
             ->assertSessionHasErrors(['weight', 'temperature']);
         $this->assertDatabaseCount('consultations', 0);
 
-        $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData(['weight' => 12.35, 'temperature' => 38]))
+        $appointment = $this->waitingAppointment($pet, $vet);
+        $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData(['weight' => 12.35, 'temperature' => 38, 'appointment_id' => $appointment->id]))
             ->assertRedirect('/mascotas/'.$pet->id.'/historia');
+        $this->assertDatabaseHas('consultations', ['pet_id' => $pet->id, 'appointment_id' => $appointment->id]);
 
         $this->assertSame('12.35', (string) $pet->fresh()->current_weight);
         $this->assertDatabaseHas('audit_logs', ['module' => 'historia_clinica', 'action' => 'consultation_created']);
+    }
+
+    public function test_a_consultation_can_only_start_from_the_vets_own_waiting_appointment(): void
+    {
+        $vet = $this->makeUser(Role::Veterinario);
+        $otherVet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $this->actingAs($vet);
+        $scheduled = Appointment::factory()->for($pet)->for($vet, 'vet')->create(['scheduled_date' => now()->toDateString(), 'scheduled_time' => '15:00']);
+        $othersQueue = $this->waitingAppointment($pet, $otherVet);
+
+        $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData())
+            ->assertSessionHasErrors(['appointment_id' => 'Inicie la consulta desde la cola de atención con «Atender».']);
+        foreach ([$scheduled, $othersQueue] as $appointment) {
+            $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData(['appointment_id' => $appointment->id]))
+                ->assertSessionHasErrors(['appointment_id' => 'La cita no está en espera en su cola de atención.']);
+        }
+        $this->assertDatabaseCount('consultations', 0);
+        $this->get('/mascotas/'.$pet->id.'/historia?appointment_id='.$othersQueue->id)
+            ->assertInertia(fn (Assert $page) => $page->where('appointment', null)->where('openConsultationId', null));
+    }
+
+    public function test_a_pet_cannot_have_two_open_consultations_or_reuse_an_appointment(): void
+    {
+        $vet = $this->makeUser(Role::Veterinario);
+        $pet = $this->makePet();
+        $this->actingAs($vet);
+        $firstAppointment = $this->waitingAppointment($pet, $vet);
+        $openId = $this->createConsultation($pet, ['appointment_id' => $firstAppointment->id]);
+
+        $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData(['appointment_id' => $this->waitingAppointment($pet, $vet)->id]))
+            ->assertSessionHasErrors(['appointment_id' => "El paciente ya tiene una consulta abierta (#{$openId}). Ciérrela antes de iniciar otra."]);
+        $this->get('/mascotas/'.$pet->id.'/historia?appointment_id='.$firstAppointment->id)
+            ->assertInertia(fn (Assert $page) => $page->where('appointment', null)->where('openConsultationId', $openId));
+
+        $this->post('/consultas/'.$openId.'/cerrar')->assertRedirect();
+        $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData(['appointment_id' => $firstAppointment->id]))
+            ->assertSessionHasErrors(['appointment_id' => 'La cita no está en espera en su cola de atención.']);
+        $this->assertDatabaseCount('consultations', 1);
     }
 
     public function test_dead_or_discharged_pet_cannot_receive_a_consultation(): void
@@ -216,8 +257,9 @@ class ClinicalHistoryTest extends TestCase
         $vet = $this->makeUser(Role::Veterinario);
         $pet = $this->makePet();
         $this->actingAs($vet);
-        $consultationId = $this->createConsultation($pet);
         $otherConsultationId = $this->createConsultation($pet);
+        $this->post('/consultas/'.$otherConsultationId.'/cerrar')->assertRedirect();
+        $consultationId = $this->createConsultation($pet);
         $treatment = Treatment::factory()->create([
             'consultation_id' => $otherConsultationId,
             'vet_id' => $vet->id,
@@ -332,7 +374,8 @@ class ClinicalHistoryTest extends TestCase
         $pet = $this->makePet();
         $this->actingAs($vet);
         $this->travelTo(now()->startOfDay());
-        $this->createConsultation($pet, ['weight' => 10]);
+        $firstConsultationId = $this->createConsultation($pet, ['weight' => 10]);
+        $this->post('/consultas/'.$firstConsultationId.'/cerrar')->assertRedirect();
         $this->travel(1)->days();
         $this->createConsultation($pet, ['weight' => 12.5]);
 
@@ -366,11 +409,11 @@ class ClinicalHistoryTest extends TestCase
         $pet = $this->makePet();
         $appointment = Appointment::factory()->for($pet)->for($vet, 'vet')->create(['status' => AppointmentStatus::EnEspera]);
         $this->actingAs($vet);
-        $consultationId = $this->createConsultation($pet, ['appointment_id' => $appointment->id]);
         $this->get('/mascotas/'.$pet->id.'/historia?appointment_id='.$appointment->id)
             ->assertInertia(fn (Assert $page) => $page
                 ->where('appointment.id', $appointment->id)
                 ->where('appointment.reason', $appointment->reason));
+        $consultationId = $this->createConsultation($pet, ['appointment_id' => $appointment->id]);
 
         $this->post('/consultas/'.$consultationId.'/cerrar')->assertRedirect();
 
@@ -434,9 +477,23 @@ class ClinicalHistoryTest extends TestCase
 
     private function createConsultation(Pet $pet, array $overrides = []): int
     {
+        $overrides['appointment_id'] ??= $this->waitingAppointment($pet, auth()->user())->id;
         $this->post('/mascotas/'.$pet->id.'/consultas', $this->consultationData($overrides))->assertRedirect();
 
         return (int) DB::table('consultations')->latest('id')->value('id');
+    }
+
+    private function waitingAppointment(Pet $pet, User $vet): Appointment
+    {
+        static $minute = 0;
+        $minute++;
+
+        return Appointment::factory()->for($pet)->for($vet, 'vet')->create([
+            'status' => AppointmentStatus::EnEspera,
+            'scheduled_date' => now()->toDateString(),
+            'scheduled_time' => sprintf('%02d:%02d', 8 + intdiv($minute, 60) % 10, $minute % 60),
+            'arrived_at' => now(),
+        ]);
     }
 
     private function consultationData(array $overrides = []): array

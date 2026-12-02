@@ -17,6 +17,7 @@ use App\Http\Requests\StoreConsultationRequest;
 use App\Http\Requests\SyncConsultationServicesRequest;
 use App\Http\Requests\UpdateConsultationRequest;
 use App\Http\Requests\VoidAttachmentRequest;
+use App\Models\Appointment;
 use App\Models\Attachment;
 use App\Models\BackgroundEntry;
 use App\Models\Consultation;
@@ -25,6 +26,7 @@ use App\Models\Medication;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\Treatment;
+use App\Models\User;
 use App\Models\Vaccine;
 use App\Models\VaccineApplication;
 use App\Services\AuditLogger;
@@ -90,9 +92,10 @@ class ClinicalHistoryController extends Controller
             ->with('vet')
             ->orderByDesc('created_at')->orderByDesc('id')->get()
             ->map(fn ($treatment): array => TreatmentData::make($treatment))->all();
-        $appointment = $appointmentId === false || $appointmentId === null
+        $openConsultationId = $pet->consultations()->where('status', ConsultationStatus::Abierta)->value('id');
+        $appointment = $appointmentId === false || $appointmentId === null || $openConsultationId !== null
             ? null
-            : $pet->appointments()->whereKey($appointmentId)->first();
+            : $this->startableAppointment($pet, $appointmentId, $request->user());
         $vaccinations = $pet->vaccineApplications()->with(['vaccine', 'vet'])
             ->orderByDesc('applied_at')->orderByDesc('id')->get()
             ->map(fn (VaccineApplication $application): array => VaccineApplicationData::make($application))->all();
@@ -103,6 +106,7 @@ class ClinicalHistoryController extends Controller
             'background' => $background,
             'consultations' => $consultations,
             'appointment' => $appointment === null ? null : ['id' => $appointment->id, 'reason' => $appointment->reason],
+            'openConsultationId' => $openConsultationId,
             'diagnosisTypes' => $this->options(DiagnosisType::cases()),
             'noteTypes' => $this->options(NoteType::cases()),
             'backgroundTypes' => $this->options(BackgroundType::cases()),
@@ -125,6 +129,7 @@ class ClinicalHistoryController extends Controller
     {
         $data = $request->validated();
         $consultation = DB::transaction(function () use ($data, $pet, $request, $auditLogger): Consultation {
+            $this->assertConsultationCanStart(Pet::query()->lockForUpdate()->findOrFail($pet->id), (int) $data['appointment_id'], $request->user());
             $consultation = $pet->consultations()->create([
                 ...$data,
                 'vet_id' => $request->user()->id,
@@ -138,6 +143,35 @@ class ClinicalHistoryController extends Controller
         });
 
         return to_route('clinical.show', $pet)->with('success', 'Consulta registrada correctamente.');
+    }
+
+    /**
+     * A consultation starts only from the vet's own waiting appointment ("Atender" in the queue),
+     * one per appointment, and a pet never has two open consultations. Call it with the pet row locked.
+     *
+     * @throws ValidationException
+     */
+    private function assertConsultationCanStart(Pet $pet, int $appointmentId, User $vet): void
+    {
+        $openConsultationId = $pet->consultations()->where('status', ConsultationStatus::Abierta)->value('id');
+        if ($openConsultationId !== null) {
+            throw ValidationException::withMessages([
+                'appointment_id' => "El paciente ya tiene una consulta abierta (#{$openConsultationId}). Ciérrela antes de iniciar otra.",
+            ]);
+        }
+
+        if ($this->startableAppointment($pet, $appointmentId, $vet) === null) {
+            throw ValidationException::withMessages(['appointment_id' => 'La cita no está en espera en su cola de atención.']);
+        }
+    }
+
+    private function startableAppointment(Pet $pet, int $appointmentId, User $vet): ?Appointment
+    {
+        return $pet->appointments()->whereKey($appointmentId)
+            ->where('vet_id', $vet->id)
+            ->where('status', AppointmentStatus::EnEspera)
+            ->whereDoesntHave('consultations')
+            ->first();
     }
 
     public function update(UpdateConsultationRequest $request, Consultation $consultation, AuditLogger $auditLogger): RedirectResponse

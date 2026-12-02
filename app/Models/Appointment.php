@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['pet_id', 'vet_id', 'scheduled_date', 'scheduled_time', 'reason', 'status', 'arrived_at', 'is_walk_in', 'cancellation_reason', 'reminder_sent_at'])]
 class Appointment extends Model
@@ -34,5 +35,10 @@ class Appointment extends Model
     public function vet(): BelongsTo
     {
         return $this->belongsTo(User::class, 'vet_id');
+    }
+
+    public function consultations(): HasMany
+    {
+        return $this->hasMany(Consultation::class);
     }
 }
