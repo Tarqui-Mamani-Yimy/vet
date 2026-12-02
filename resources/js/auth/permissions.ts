@@ -172,7 +172,7 @@ export type AppView =
  */
 export const VIEW_ACCESS: { id: AppView; label: string; icon: string; section: 'Operación' | 'Administración'; anyOf: Permission[] }[] = [
   { id: 'dashboard', label: 'Panel de Inicio', icon: 'grid_view', section: 'Operación', anyOf: ['dashboard.view'] },
-  { id: 'agenda', label: 'Agenda y Cola', icon: 'calendar_month', section: 'Operación', anyOf: ['appointments.manage', 'queue.view'] },
+  { id: 'agenda', label: 'Agenda de Citas', icon: 'calendar_month', section: 'Operación', anyOf: ['appointments.manage', 'queue.view'] },
   { id: 'cola', label: 'Cola de Atención', icon: 'format_list_numbered', section: 'Operación', anyOf: ['queue.view'] },
   { id: 'directorio', label: 'Propietarios y Mascotas', icon: 'pets', section: 'Operación', anyOf: ['patients.search'] },
   { id: 'expediente', label: 'Historia Clínica y Vacunas', icon: 'medical_services', section: 'Operación', anyOf: ['clinical.view'] },

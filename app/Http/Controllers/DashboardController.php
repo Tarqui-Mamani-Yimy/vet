@@ -21,10 +21,15 @@ class DashboardController extends Controller
     public function __invoke(Request $request, VaccineAlertService $alerts): Response
     {
         $today = today();
+        // A veterinarian sees their own day; everyone else sees the whole clinic.
+        $vetId = $request->user()->role === Role::Veterinario ? $request->user()->id : null;
+        $appointmentsToday = fn () => Appointment::query()->whereDate('scheduled_date', $today)
+            ->when($vetId !== null, fn ($query) => $query->where('vet_id', $vetId));
         $byStatus = array_map(fn (AppointmentStatus $status): array => ['status' => $status->value, 'label' => $status->label(),
-            'count' => Appointment::query()->whereDate('scheduled_date', $today)->where('status', $status)->count()], AppointmentStatus::cases());
-        $appointments = Appointment::query()->whereDate('scheduled_date', $today)->count();
-        $attentionsQuery = Consultation::query()->whereDate('created_at', $today);
+            'count' => $appointmentsToday()->where('status', $status)->count()], AppointmentStatus::cases());
+        $appointments = $appointmentsToday()->count();
+        $attentionsQuery = Consultation::query()->whereDate('created_at', $today)
+            ->when($vetId !== null, fn ($query) => $query->where('vet_id', $vetId));
         $attentions = ['total' => (clone $attentionsQuery)->count(), 'closed' => (clone $attentionsQuery)->where('status', ConsultationStatus::Cerrada)->count()];
         $petRecords = Pet::query()->where('status', PetStatus::Activo)->with(['owner', 'vaccineApplications.vaccine'])->get();
         $items = [];
@@ -44,7 +49,7 @@ class DashboardController extends Controller
             }
         }
         $items = collect($items)->sortBy([['next_dose_date', 'asc'], ['pet.id', 'asc']])->take(10)->values()->all();
-        $props = ['today' => $today->toDateString(), 'appointments' => ['total' => $appointments, 'by_status' => $byStatus], 'attentions' => $attentions,
+        $props = ['today' => $today->toDateString(), 'scope' => $vetId === null ? 'clinic' : 'own', 'appointments' => ['total' => $appointments, 'by_status' => $byStatus], 'attentions' => $attentions,
             'pendingVaccines' => ['overdue' => $overdue, 'due_today' => $dueToday, 'items' => $items]];
         if ($request->user()->role === Role::Administrador) {
             $props['cash'] = ['charged_total' => number_format((float) Charge::query()->whereDate('created_at', $today)->sum('total'), 2, '.', ''),

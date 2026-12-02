@@ -153,15 +153,19 @@ class ReportsTest extends TestCase
         $secondVaccine = Vaccine::factory()->create(['name' => 'Triple']);
         VaccineApplication::factory()->create(['pet_id' => $pet->id, 'vaccine_id' => $vaccine->id, 'vet_id' => $vet->id, 'next_dose_date' => '2026-05-09']);
         VaccineApplication::factory()->create(['pet_id' => $pet->id, 'vaccine_id' => $secondVaccine->id, 'vet_id' => $vet->id, 'next_dose_date' => '2026-05-10']);
-        Appointment::factory()->create(['scheduled_date' => today(), 'status' => AppointmentStatus::Programada]);
+        Appointment::factory()->for($vet, 'vet')->create(['scheduled_date' => today(), 'status' => AppointmentStatus::Programada]);
+        Appointment::factory()->create(['scheduled_date' => today(), 'scheduled_time' => '10:00', 'status' => AppointmentStatus::Programada]);
+        Consultation::factory()->for($vet, 'vet')->create(['created_at' => now(), 'updated_at' => now()]);
         Consultation::factory()->create(['created_at' => now(), 'updated_at' => now()]);
         CashSession::query()->create(['user_id' => $this->makeUser(Role::Recepcionista)->id, 'status' => 'abierta', 'opened_at' => now(), 'opening_amount' => '0.00']);
 
-        $this->actingAs($this->makeUser(Role::Veterinario))->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-            ->component('Dashboard')->where('appointments.total', 1)->where('appointments.by_status.0.count', 1)
+        $this->actingAs($vet)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->component('Dashboard')->where('scope', 'own')->where('appointments.total', 1)->where('appointments.by_status.0.count', 1)
             ->where('attentions.total', 1)->where('attentions.closed', 0)
             ->where('pendingVaccines.overdue', 1)->where('pendingVaccines.due_today', 1)->has('pendingVaccines.items', 2)->missing('cash'));
-        $this->actingAs($this->makeUser(Role::Administrador))->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('cash.charged_total')->where('cash.open_sessions', 1));
+        $this->actingAs($this->makeUser(Role::Administrador))->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('scope', 'clinic')->where('appointments.total', 2)->where('attentions.total', 2)
+            ->has('cash.charged_total')->where('cash.open_sessions', 1));
     }
 
     public function test_dashboard_pending_vaccine_items_are_capped_at_ten_and_sorted_by_urgency(): void

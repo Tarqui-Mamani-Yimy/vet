@@ -14,6 +14,7 @@ import { can } from '../auth/permissions';
 
 interface DashboardProps extends PageProps {
   today?: string;
+  scope?: 'own' | 'clinic';
   appointments?: DashboardAppointments;
   attentions?: DashboardAttentions;
   pendingVaccines?: DashboardPendingVaccines;
@@ -44,8 +45,14 @@ function formatLongDate(dateStr?: string): string {
   return dateStr;
 }
 
+/** Uppercases only the first letter ("miércoles, 2 de diciembre…" → "Miércoles, 2 de diciembre…"). */
+function capitalizeFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export default function Dashboard({
   today,
+  scope = 'clinic',
   appointments = { total: 0, by_status: [] },
   attentions = { total: 0, closed: 0 },
   pendingVaccines = { overdue: 0, due_today: 0, items: [] },
@@ -86,9 +93,9 @@ export default function Dashboard({
             <h1 className="mt-1 font-display-lg text-display-lg text-on-surface">
               Panel de Control
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant capitalize">
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
               <span className="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
-              <span>{formatLongDate(today)}</span>
+              <span>{capitalizeFirst(formatLongDate(today))}</span>
             </p>
           </div>
 
@@ -131,7 +138,7 @@ export default function Dashboard({
               <div className="flex items-start justify-between">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-outline">
-                    Citas Programadas Hoy
+                    {scope === 'own' ? 'Mis Citas de Hoy' : 'Citas Programadas Hoy'}
                   </span>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="font-display-lg text-display-lg font-bold text-on-surface">
@@ -180,7 +187,7 @@ export default function Dashboard({
               <div className="flex items-start justify-between">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-outline">
-                    Atenciones Clínicas Hoy
+                    {scope === 'own' ? 'Mis Atenciones de Hoy' : 'Atenciones Clínicas Hoy'}
                   </span>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="font-display-lg text-display-lg font-bold text-on-surface">
