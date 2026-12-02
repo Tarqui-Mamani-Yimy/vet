@@ -10,6 +10,8 @@ use App\Models\AuditLog;
 use App\Models\PasswordRecoveryCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -127,6 +129,22 @@ class SecurityBackendTest extends TestCase
         $this->expectException(LogicException::class);
         $log->description = 'tampered';
         $log->save();
+    }
+
+    public function test_audit_entries_store_the_clinic_local_time(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 08:15:00', 'America/La_Paz'));
+        $user = $this->makeUser();
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password123']);
+
+        $log = AuditLog::query()->where('action', 'login_succeeded')->firstOrFail();
+        $this->assertSame('2026-12-02 08:15:00', $log->getRawOriginal('created_at'));
+    }
+
+    public function test_database_session_uses_the_application_timezone(): void
+    {
+        $this->assertSame('America/La_Paz', DB::selectOne('show timezone')->TimeZone);
     }
 
     public function test_audit_entries_cannot_be_deleted(): void

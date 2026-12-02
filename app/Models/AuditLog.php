@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
-#[Fillable(['user_id', 'role', 'module', 'action', 'description', 'old_values', 'new_values', 'ip_address'])]
+#[Fillable(['user_id', 'role', 'module', 'action', 'description', 'old_values', 'new_values', 'ip_address', 'created_at'])]
 class AuditLog extends Model
 {
     public const UPDATED_AT = null;
