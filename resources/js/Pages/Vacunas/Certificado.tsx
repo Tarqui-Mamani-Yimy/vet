@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ClinicInfo, Owner, PageProps, Pet, VaccineApplication } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface CertificadoProps extends PageProps {
   clinic: ClinicInfo;
@@ -22,7 +23,7 @@ export default function Certificado({
   };
 
   const formattedDate = issued_at
-    ? new Date(issued_at).toLocaleDateString('es-ES', {
+    ? parseDate(issued_at).toLocaleDateString('es-ES', {
         day: '2-digit',
         month: 'long',
         year: 'numeric',
@@ -34,7 +35,7 @@ export default function Certificado({
       });
 
   const appliedDateFormatted = application?.applied_at
-    ? new Date(application.applied_at).toLocaleDateString('es-ES', {
+    ? parseDate(application.applied_at).toLocaleDateString('es-ES', {
         day: '2-digit',
         month: 'long',
         year: 'numeric',
@@ -42,7 +43,7 @@ export default function Certificado({
     : '—';
 
   const nextDoseFormatted = application?.next_dose_date
-    ? new Date(application.next_dose_date).toLocaleDateString('es-ES', {
+    ? parseDate(application.next_dose_date).toLocaleDateString('es-ES', {
         day: '2-digit',
         month: 'long',
         year: 'numeric',

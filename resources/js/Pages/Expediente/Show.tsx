@@ -21,7 +21,7 @@ import {
   VaccineApplication,
   WeightPoint,
 } from '../../types';
-import { formatMoney, todayLocal, whatsappUrl } from '../../utils/formatters';
+import { formatMoney, todayLocal, whatsappUrl, parseDate } from '../../utils/formatters';
 
 interface ExpedienteShowProps extends PageProps {
   pet: Pet & { current_weight: number | null };
@@ -121,7 +121,7 @@ export default function Show({
 
   // Selected consultation for focused detail view (defaults to latest or null)
   const sortedConsultations = [...consultations].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    (a, b) => parseDate(b.created_at).getTime() - parseDate(a.created_at).getTime()
   );
   const [selectedConsultationId, setSelectedConsultationId] = useState<number | null>(
     sortedConsultations[0]?.id ?? null
@@ -280,7 +280,7 @@ export default function Show({
               {pet.status_reason && (
                 <div className="mt-0.5 text-xs opacity-90">
                   Motivo: {pet.status_reason}
-                  {pet.status_date ? ` (${new Date(pet.status_date).toLocaleDateString('es-ES')})` : ''}
+                  {pet.status_date ? ` (${parseDate(pet.status_date).toLocaleDateString('es-ES')})` : ''}
                 </div>
               )}
             </div>
@@ -324,7 +324,7 @@ export default function Show({
                         <p className="mt-0.5 text-[11px] opacity-90">
                           Próxima dosis:{' '}
                           {alert.next_dose_date
-                            ? new Date(alert.next_dose_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+                            ? parseDate(alert.next_dose_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
                             : 'Pendiente'}
                         </p>
                       </div>
@@ -511,7 +511,7 @@ export default function Show({
                         <p className="font-semibold text-error">{allergy.description}</p>
                         <p className="mt-1 text-xs text-on-surface-variant">
                           Registrado por Dra./Dr. {allergy.vet.name} ·{' '}
-                          {new Date(allergy.created_at).toLocaleDateString('es-ES', {
+                          {parseDate(allergy.created_at).toLocaleDateString('es-ES', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
@@ -563,7 +563,7 @@ export default function Show({
                     </div>
                     <p className="mt-2 text-[11px] text-on-surface-variant">
                       Dra./Dr. {item.vet.name} ·{' '}
-                      {new Date(item.created_at).toLocaleDateString('es-ES', {
+                      {parseDate(item.created_at).toLocaleDateString('es-ES', {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',
@@ -728,13 +728,13 @@ export default function Show({
                             </div>
                             <p className="mt-0.5 text-xs text-on-surface-variant">
                               Atendido por Dra./Dr. {consultation.vet.name} ·{' '}
-                              {new Date(consultation.created_at).toLocaleDateString('es-ES', {
+                              {parseDate(consultation.created_at).toLocaleDateString('es-ES', {
                                 day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
                               })}{' '}
                               a las{' '}
-                              {new Date(consultation.created_at).toLocaleTimeString('es-ES', {
+                              {parseDate(consultation.created_at).toLocaleTimeString('es-ES', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
@@ -1005,8 +1005,8 @@ export default function Show({
                                                 </div>
                                                 <span className="text-[11px] text-on-surface-variant">
                                                   Dra./Dr. {note.vet.name} ·{' '}
-                                                  {new Date(note.created_at).toLocaleDateString('es-ES')}{' '}
-                                                  {new Date(note.created_at).toLocaleTimeString('es-ES', {
+                                                  {parseDate(note.created_at).toLocaleDateString('es-ES')}{' '}
+                                                  {parseDate(note.created_at).toLocaleTimeString('es-ES', {
                                                     hour: '2-digit',
                                                     minute: '2-digit',
                                                   })}
@@ -1079,8 +1079,8 @@ export default function Show({
                                     </div>
                                     <span className="text-[11px] text-on-surface-variant">
                                       Dra./Dr. {note.vet.name} ·{' '}
-                                      {new Date(note.created_at).toLocaleDateString('es-ES')}{' '}
-                                      {new Date(note.created_at).toLocaleTimeString('es-ES', {
+                                      {parseDate(note.created_at).toLocaleDateString('es-ES')}{' '}
+                                      {parseDate(note.created_at).toLocaleTimeString('es-ES', {
                                         hour: '2-digit',
                                         minute: '2-digit',
                                       })}
@@ -1135,7 +1135,7 @@ export default function Show({
                                     </div>
                                     <p className="mt-1 text-[11px] text-on-surface-variant">
                                       {formatFileSize(attachment.size)} · Dra./Dr. {attachment.vet.name} ·{' '}
-                                      {new Date(attachment.created_at).toLocaleDateString('es-ES')}
+                                      {parseDate(attachment.created_at).toLocaleDateString('es-ES')}
                                     </p>
                                   </div>
 
@@ -1304,7 +1304,7 @@ export default function Show({
                           return (
                             <tr key={`${point.date}-${index}`} className="hover:bg-surface-container-low/40">
                               <td className="p-4 font-medium text-on-surface">
-                                {new Date(point.date).toLocaleDateString('es-ES', {
+                                {parseDate(point.date).toLocaleDateString('es-ES', {
                                   day: '2-digit',
                                   month: 'short',
                                   year: 'numeric',
@@ -1375,7 +1375,7 @@ export default function Show({
                       {treatments.map((t) => (
                         <tr key={t.id} className="hover:bg-surface-container-low/40 transition-colors">
                           <td className="p-4 text-xs font-medium text-on-surface whitespace-nowrap">
-                            {new Date(t.created_at).toLocaleDateString('es-ES', {
+                            {parseDate(t.created_at).toLocaleDateString('es-ES', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -1431,7 +1431,7 @@ export default function Show({
                                           </span>
                                           <span>
                                             Dra./Dr. {n.vet.name} ·{' '}
-                                            {new Date(n.created_at).toLocaleDateString('es-ES')}
+                                            {parseDate(n.created_at).toLocaleDateString('es-ES')}
                                           </span>
                                         </div>
                                         <p className="mt-0.5 text-xs">{n.body}</p>
@@ -1561,7 +1561,7 @@ export default function Show({
                         >
                           <td className="p-4 text-xs font-semibold text-on-surface">
                             {vac.applied_at
-                              ? new Date(vac.applied_at).toLocaleDateString('es-ES', {
+                              ? parseDate(vac.applied_at).toLocaleDateString('es-ES', {
                                   day: '2-digit',
                                   month: 'short',
                                   year: 'numeric',
@@ -1594,7 +1594,7 @@ export default function Show({
                               </span>
                             ) : vac.next_dose_date ? (
                               <span className="font-semibold text-primary">
-                                {new Date(vac.next_dose_date).toLocaleDateString('es-ES', {
+                                {parseDate(vac.next_dose_date).toLocaleDateString('es-ES', {
                                   day: '2-digit',
                                   month: 'short',
                                   year: 'numeric',
@@ -1832,7 +1832,7 @@ function WeightChart({ points }: { points: WeightPoint[] }) {
               textAnchor="middle"
               className="fill-on-surface-variant text-[9px]"
             >
-              {new Date(c.point.date).toLocaleDateString('es-ES', {
+              {parseDate(c.point.date).toLocaleDateString('es-ES', {
                 day: '2-digit',
                 month: 'short',
               })}
@@ -3253,7 +3253,7 @@ function ApplyVaccineModal({
                   <option value="">Sin consulta vinculada (Aplicación independiente)</option>
                   {consultations.map((c) => (
                     <option key={c.id} value={c.id}>
-                      Consulta #{c.id} ({c.status_label}) — {new Date(c.created_at).toLocaleDateString('es-ES')} {c.reason ? `· ${c.reason}` : ''}
+                      Consulta #{c.id} ({c.status_label}) — {parseDate(c.created_at).toLocaleDateString('es-ES')} {c.reason ? `· ${c.reason}` : ''}
                     </option>
                   ))}
                 </select>
@@ -3302,7 +3302,7 @@ function ApplyVaccineModal({
                   <div className="rounded-lg bg-surface-container-lowest/90 p-2.5 text-on-surface">
                     <span className="text-on-surface-variant">Fecha sugerida por intervalo ({nextDoseInfo.next_dose_date}):</span>
                     <p className="font-bold text-primary">
-                      {new Date(nextDoseInfo.next_dose_date).toLocaleDateString('es-ES', {
+                      {parseDate(nextDoseInfo.next_dose_date).toLocaleDateString('es-ES', {
                         day: '2-digit',
                         month: 'long',
                         year: 'numeric',

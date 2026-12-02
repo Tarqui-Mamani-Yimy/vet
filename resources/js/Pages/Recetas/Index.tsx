@@ -2,6 +2,7 @@ import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import { Owner, PageProps, Pet, PrescriptionItem } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface RecetasIndexProps extends PageProps {
   pet: Pet;
@@ -86,7 +87,7 @@ export default function Index({ pet, owner, prescriptions = [] }: RecetasIndexPr
                 {prescriptions.map((item) => (
                   <tr key={item.id} className="hover:bg-surface-container-low/40 transition-colors">
                     <td className="p-4 text-xs font-medium text-on-surface">
-                      {new Date(item.created_at).toLocaleDateString('es-ES', {
+                      {parseDate(item.created_at).toLocaleDateString('es-ES', {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',

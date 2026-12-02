@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { EmailOwnerButton } from '../../Components/EmailOwnerButton';
 import { FlashToast } from '../../Components/FlashToast';
 import { ClinicInfo, Owner, PageProps, Pet, VaccineApplication } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface CarnetProps extends PageProps {
   clinic: ClinicInfo;
@@ -163,7 +164,7 @@ export default function Carnet({
                     <tr key={app.id} className="hover:bg-surface-container-low/30 print:hover:bg-transparent">
                       <td className="p-3 font-semibold text-on-surface print:text-black">
                         {app.applied_at
-                          ? new Date(app.applied_at).toLocaleDateString('es-ES', {
+                          ? parseDate(app.applied_at).toLocaleDateString('es-ES', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -189,7 +190,7 @@ export default function Carnet({
                           </span>
                         ) : app.next_dose_date ? (
                           <span className="font-semibold text-primary print:text-black">
-                            {new Date(app.next_dose_date).toLocaleDateString('es-ES', {
+                            {parseDate(app.next_dose_date).toLocaleDateString('es-ES', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',

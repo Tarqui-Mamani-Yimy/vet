@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import { Option, PageProps, PendingVaccineItem } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface PendientesProps extends PageProps {
   items?: PendingVaccineItem[];
@@ -231,7 +232,7 @@ export default function Pendientes({
 
                       <td className="p-4 font-semibold text-on-surface">
                         {item.next_dose_date
-                          ? new Date(item.next_dose_date).toLocaleDateString('es-ES', {
+                          ? parseDate(item.next_dose_date).toLocaleDateString('es-ES', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -302,7 +303,7 @@ export default function Pendientes({
                             </button>
                             {item.reminder_sent_at && (
                               <span className="text-[11px] text-on-surface-variant">
-                                Último envío: {new Date(item.reminder_sent_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                                Último envío: {parseDate(item.reminder_sent_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                               </span>
                             )}
                           </div>

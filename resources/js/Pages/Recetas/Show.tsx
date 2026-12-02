@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { EmailOwnerButton } from '../../Components/EmailOwnerButton';
 import { FlashToast } from '../../Components/FlashToast';
 import { ClinicInfo, Option, Owner, PageProps, Pet, Treatment } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface RecetaShowProps extends PageProps {
   clinic: ClinicInfo;
@@ -26,7 +27,7 @@ export default function Show({
   };
 
   const formattedDate = issued_at
-    ? new Date(issued_at).toLocaleDateString('es-ES', {
+    ? parseDate(issued_at).toLocaleDateString('es-ES', {
         day: '2-digit',
         month: 'long',
         year: 'numeric',

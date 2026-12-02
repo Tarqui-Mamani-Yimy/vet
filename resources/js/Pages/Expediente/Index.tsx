@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { SecurityLayout } from '../../Components/SecurityLayout';
 import { PageProps, RecentPet } from '../../types';
+import { parseDate } from '../../utils/formatters';
 
 interface SearchPetResult {
   id: number;
@@ -211,7 +212,7 @@ export default function Index({ recentPets }: ExpedienteIndexProps) {
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">event</span>
                       {pet.last_consultation_at
-                        ? new Date(pet.last_consultation_at).toLocaleDateString('es-ES', {
+                        ? parseDate(pet.last_consultation_at).toLocaleDateString('es-ES', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',

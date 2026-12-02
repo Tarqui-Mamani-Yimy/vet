@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { SecurityLayout } from '../Components/SecurityLayout';
 import { WalkInModal } from '../Components/WalkInModal';
 import { Appointment, PageProps } from '../types';
+import { parseDate } from '../utils/formatters';
 
 interface QueueItem extends Appointment {
   position: number;
@@ -80,7 +81,7 @@ export default function Cola({ queue, vets, filters, canAddToQueue }: QueueProps
                 </p>
                 <p className="text-xs text-on-surface-variant">{item.owner.full_name} · {item.vet.name}</p>
                 <p className="mt-1 text-xs text-on-surface-variant">
-                  Llegó {item.arrived_at ? new Date(item.arrived_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '—'} · espera {item.arrived_at ? formatWait(item.arrived_at) : '—'}
+                  Llegó {item.arrived_at ? parseDate(item.arrived_at).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '—'} · espera {item.arrived_at ? formatWait(item.arrived_at) : '—'}
                 </p>
                 {isVet && (
                   <Link
@@ -124,7 +125,7 @@ export default function Cola({ queue, vets, filters, canAddToQueue }: QueueProps
                     <td className="p-4">{item.owner.full_name}</td>
                     <td className="p-4">{item.vet.name}</td>
                     <td className="p-4 text-xs text-on-surface-variant">
-                      {item.arrived_at ? new Date(item.arrived_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
+                      {item.arrived_at ? parseDate(item.arrived_at).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                     </td>
                     <td className="p-4">{item.arrived_at ? formatWait(item.arrived_at) : '—'}</td>
                     {isVet && (
@@ -158,6 +159,6 @@ export default function Cola({ queue, vets, filters, canAddToQueue }: QueueProps
 }
 
 function formatWait(arrivedAt: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() - new Date(arrivedAt).getTime()) / 60000));
+  const minutes = Math.max(0, Math.floor((Date.now() - parseDate(arrivedAt).getTime()) / 60000));
   return `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
 }

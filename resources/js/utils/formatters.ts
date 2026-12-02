@@ -24,6 +24,22 @@ export function formatMoney(
 }
 
 /**
+ * Parse a value from the API into a Date. A bare date ("2026-12-02") is read as local midnight:
+ * `new Date("2026-12-02")` means UTC midnight, which is still the previous day in Bolivia (UTC-4)
+ * and made every date-only value render one day early. Date-times pass through unchanged.
+ */
+export function parseDate(value: string | number | Date): Date {
+  if (typeof value === 'string') {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    }
+  }
+
+  return new Date(value);
+}
+
+/**
  * Today's date as YYYY-MM-DD in the browser's local timezone. Unlike
  * `new Date().toISOString()`, it does not jump to tomorrow after 20:00 in Bolivia (UTC-4).
  */
@@ -40,7 +56,7 @@ export function todayLocal(): string {
 export function formatDate(dateString: string | null | undefined): string {
   if (!dateString) return '—';
   try {
-    const d = new Date(dateString);
+    const d = parseDate(dateString);
     if (isNaN(d.getTime())) return dateString;
     return d.toLocaleDateString('es-BO', {
       day: '2-digit',
@@ -58,7 +74,7 @@ export function formatDate(dateString: string | null | undefined): string {
 export function formatDateTime(dateTimeString: string | null | undefined): string {
   if (!dateTimeString) return '—';
   try {
-    const d = new Date(dateTimeString);
+    const d = parseDate(dateTimeString);
     if (isNaN(d.getTime())) return dateTimeString;
     return d.toLocaleDateString('es-BO', {
       day: '2-digit',
